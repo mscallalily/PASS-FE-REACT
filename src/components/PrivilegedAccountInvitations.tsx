@@ -4,7 +4,7 @@ import { apiRequest } from '../lib/apiClient';
 import { Button, Input, Modal, Select } from './ui';
 import type { AccountSetupState } from './PrivilegedAccountSetup';
 
-const EMPTY = { first_name: '', last_name: '', user_code: '', email: '', role: 'parking_staff', contact_number: '' };
+const EMPTY = { first_name: '', middle_name: '', last_name: '', user_code: '', email: '', role: 'parking_staff', contact_number: '' };
 
 export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (message: string) => void }) {
   const [form, setForm] = useState(EMPTY);
@@ -12,7 +12,7 @@ export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { ope
   const [error, setError] = useState('');
   const lock = useRef(false);
   useEffect(() => { if (open) { setForm(EMPTY); setError(''); } }, [open]);
-  const field = (key: keyof typeof EMPTY, value: string) => setForm(f => ({ ...f, [key]: ['first_name', 'last_name', 'user_code'].includes(key) ? value.toUpperCase() : value }));
+  const field = (key: keyof typeof EMPTY, value: string) => setForm(f => ({ ...f, [key]: ['first_name', 'middle_name', 'last_name', 'user_code'].includes(key) ? value.toUpperCase() : value }));
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (lock.current) return;
@@ -25,11 +25,12 @@ export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { ope
   }
   return <Modal open={open} onClose={() => { if (!busy) onClose(); }} title="Invite Admin or Parking Staff" size="md">
     <form onSubmit={submit} className="space-y-4">
-      <div className="rounded-xl bg-blue-50 border border-blue-100 p-3 text-sm text-slate-700 flex gap-2"><MailPlus size={20} className="shrink-0 text-blue-700" /><span>PASS generates a temporary password and emails the invitation. The recipient must activate their email and set a new password before opening the dashboard.</span></div>
+      <div className="rounded-xl bg-blue-50 border border-blue-100 p-3 text-sm text-slate-700 flex gap-2"><MailPlus size={20} className="shrink-0 text-blue-700" /><span>The recipient receives an invitation to verify their email and choose a password.</span></div>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <div className="grid sm:grid-cols-2 gap-4">
         <Input label="First name(s)" aria-label="First name(s)" value={form.first_name} maxLength={100} required disabled={busy} autoComplete="given-name" onChange={e => field('first_name', e.target.value)} />
-        <Input label="Surname" aria-label="Surname" value={form.last_name} maxLength={100} required disabled={busy} autoComplete="family-name" onChange={e => field('last_name', e.target.value)} />
+        <Input label="Middle name (optional)" aria-label="Middle name (optional)" value={form.middle_name} maxLength={100} disabled={busy} autoComplete="additional-name" onChange={e => field('middle_name', e.target.value)} />
+        <Input label="Last name" aria-label="Surname" value={form.last_name} maxLength={100} required disabled={busy} autoComplete="family-name" onChange={e => field('last_name', e.target.value)} />
       </div>
       <Select label="Account role" aria-label="Account role" value={form.role} disabled={busy} onChange={e => field('role', e.target.value)}><option value="parking_staff">Parking Staff</option><option value="admin">Administrator</option></Select>
       <Input label="Account ID" aria-label="Account ID" placeholder="e.g. PST-0002 or ADM-0002" value={form.user_code} required maxLength={50} pattern="[A-Z0-9][A-Z0-9-]*" disabled={busy} onChange={e => field('user_code', e.target.value)} />

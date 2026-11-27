@@ -1,3 +1,4 @@
+import { appendVisitorPhotos } from '../../lib/visitorPhotos';
 import { staffBarrier, type GateTicket } from '../../lib/staffBarrier'; // PASS_STAFF_BARRIER_V1
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
 import VisitorDocuments from '../../components/VisitorDocuments';
@@ -43,6 +44,7 @@ interface VisitorRequest {
   driver?: { name: string; is_requester: boolean; license_reference: string | null; license_expiry: string | null; passenger_count: number } | null;
   request_id: number;
   request_status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+  display_status?: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
   purpose: string | null;
   valid_from: string | null;
   valid_until: string | null;
@@ -57,7 +59,7 @@ interface VisitorRequest {
 }
 
 interface Options {
-  visitors: { visitor_id: number; first_name: string; last_name: string; contact_number: string | null; is_blacklisted: number | boolean; plates: string[] }[];
+  visitors: { visitor_id: number; first_name: string; middle_name?: string | null; last_name: string; contact_number: string | null; is_blacklisted: number | boolean; plates: string[] }[];
   vehicle_types: { vehicle_type_id: number; type_name: string; area_name: string }[];
   max_visit_days: number;
 }
@@ -150,7 +152,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
     setVisitorId(''); setLicensePhoto(null); setVehiclePhoto(null);
     setErrors({});
     setError('');
-    setForm({ first_name: '', last_name: '', contact_number: '', email: '', affiliation: '', plate_number: '', vehicle_type_id: '', make: '', model: '', color: '', purpose: '', visiting: '', valid_from: campusLocal(1440), valid_until: campusLocal(1680), driver_name: '', driver_license_number: '', driver_license_expiry: '', passenger_count: '0' });
+    setForm({ first_name: '', middle_name: '', last_name: '', contact_number: '', email: '', affiliation: '', plate_number: '', vehicle_type_id: '', make: '', model: '', color: '', purpose: '', visiting: '', valid_from: campusLocal(1440), valid_until: campusLocal(1680), driver_name: '', driver_license_number: '', driver_license_expiry: '', passenger_count: '0' });
     apiRequest<Options>('/api/visitors/options').then(setOptions).catch(err => setError(err instanceof Error ? err.message : 'Unable to load form options.'));
   }, [open]);
 
@@ -168,14 +170,14 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
     setError('');
     try {
       const body: Record<string, unknown> = { ...form, vehicle_type_id: form.vehicle_type_id ? Number(form.vehicle_type_id) : null };
-      if (visitorId) { body.visitor_id = Number(visitorId); ['first_name', 'last_name', 'contact_number', 'email', 'affiliation'].forEach(k => delete body[k]); }
+      if (visitorId) { body.visitor_id = Number(visitorId); ['first_name', 'middle_name', 'last_name', 'contact_number', 'email', 'affiliation'].forEach(k => delete body[k]); }
       const upload = new FormData();
       Object.entries(body).forEach(([key, value]) => { if (value !== null) upload.append(key, String(value)); });
-      upload.append('driver_license_photo', licensePhoto); upload.append('vehicle_photo', vehiclePhoto);
+      await appendVisitorPhotos(upload, licensePhoto, vehiclePhoto);
       const r = await apiRequest<{ message: string }>('/api/visitors/requests', { method: 'POST', body: upload });
       onSaved(r.message);
     } catch (err) {
-      if (err instanceof ApiError) { setErrors(err.fieldErrors); setError(err.message); } else setError('The request could not be saved.');
+      if (err instanceof ApiError) { setErrors(err.fieldErrors); setError(err.message); } else setError(err instanceof Error ? err.message : 'The request could not be saved.');
     } finally {
       setBusy(false);
     }
@@ -195,7 +197,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
             <option value="">New visitor</option>
             {options?.visitors.map(v => (
               <option key={v.visitor_id} value={v.visitor_id} disabled={!!v.is_blacklisted}>
-                {v.first_name} {v.last_name}{v.contact_number ? ` · ${v.contact_number}` : ''}{v.plates.length ? ` · ${v.plates.join(', ')}` : ''}{v.is_blacklisted ? ' · blacklisted' : ''}
+                {[v.first_name, v.middle_name, v.last_name].filter(Boolean).join(' ')}{v.contact_number ? ` · ${v.contact_number}` : ''}{v.plates.length ? ` · ${v.plates.join(', ')}` : ''}{v.is_blacklisted ? ' · blacklisted' : ''}
               </option>
             ))}
           </Select>
@@ -203,6 +205,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
           {!visitorId && (
             <div className="grid sm:grid-cols-2 gap-3">
               {field('first_name', 'First name *')}
+              {field('middle_name', 'Middle name (optional)', { maxLength: 100 })}
               {field('last_name', 'Last name *')}
               {field('contact_number', 'Contact number *')}
               {field('email', 'Email', { type: 'email' })}
@@ -336,7 +339,7 @@ function Requests({ notify, onShowPass, reloadKey, onChanged }: { notify: Notify
             { key: 'window', label: 'Visit Window (Manila)', render: (r: VisitorRequest) => <span className={`text-xs ${r.window_ended ? 'text-slate-400' : ''}`}>{window_(r.valid_from, r.valid_until)}{r.window_ended ? ' · ended' : ''}</span> },
             { key: 'status', label: 'Status', render: (r: VisitorRequest) => (
               <div className="space-y-1">
-                <Badge variant={REQUEST_BADGE[r.request_status]}>{r.request_status}</Badge>
+                <Badge variant={REQUEST_BADGE[r.display_status ?? r.request_status]}>{r.display_status ?? r.request_status}</Badge>
                 {r.reviewed_by && <p className="text-[10px] text-slate-400">by {r.reviewed_by}</p>}
                 {r.review_remarks && <p className="text-[10px] text-slate-500 max-w-[180px]">{r.review_remarks}</p>}
                 {r.pass && <p className="text-[10px]">Pass: <span className="font-semibold">{PASS_LABEL[r.pass.status]}</span></p>}
@@ -360,7 +363,7 @@ function Requests({ notify, onShowPass, reloadKey, onChanged }: { notify: Notify
               <VisitorDocuments requestId={review.row.request_id} onReady={setPhotosReady} stacked />
             </div>
             <div className="min-w-0 space-y-4">
-              <Badge variant={REQUEST_BADGE[review.row.request_status]}>{review.row.request_status}</Badge>
+              <Badge variant={REQUEST_BADGE[review.row.display_status ?? review.row.request_status]}>{review.row.display_status ?? review.row.request_status}</Badge>
               <h3 className="text-lg font-semibold text-[#080677]">{review.row.visitor.name}</h3>
               <VisitorDocumentCheck key={review.row.request_id} requestId={review.row.request_id} />
               <dl className="text-sm divide-y divide-slate-100">

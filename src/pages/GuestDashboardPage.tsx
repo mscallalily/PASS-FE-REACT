@@ -1,3 +1,4 @@
+import { appendVisitorPhotos } from '../lib/visitorPhotos';
 import '../styles/guest-portal.css';
 import ParkingAvailabilityMap from '../components/ParkingAvailabilityMap';
 import VisitorDocuments from '../components/VisitorDocuments';
@@ -42,6 +43,7 @@ interface GuestRequest {
   driver?: VisitorDriver | null;
   request_id: number;
   request_status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+  display_status?: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
   purpose: string | null;
   valid_from: string | null;
   valid_until: string | null;
@@ -59,7 +61,7 @@ interface Vehicle { vehicle_id: number; plate_number: string; make: string | nul
 interface VehicleType { vehicle_type_id: number; type_name: string; area_name: string }
 interface Visit { transaction_id: number; ticket_number: string; status: string; plate_number: string; slot_code: string | null; area_name: string | null; entry_datetime: string | null; exit_datetime: string | null; duration_minutes: number | null }
 interface Notice { notification_id: number; title: string; body: string; is_read: boolean; created_at: string | null }
-interface Profile { user_code: string; email: string; full_name: string; contact_number: string | null; affiliation: string | null; member_since: string | null }
+interface Profile { user_code: string; email: string; full_name: string; first_name: string; middle_name: string | null; last_name: string; contact_number: string | null; affiliation: string | null; member_since: string | null }
 
 const PASS_LABEL: Record<PassStatus, string> = { active: 'Active', scheduled: 'Not valid yet', used: 'Used', expired: 'Expired', revoked: 'Revoked', legacy: 'Not valid for entry' };
 const PASS_TONE: Record<PassStatus, string> = {
@@ -164,7 +166,7 @@ function FullScreenPass({ pass, name, onClose }: { pass: Pass; name: string; onC
 // ----------------------------------------------------------------- page
 
 export default function GuestDashboardPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const route = useParams();
   const section: Section = SECTIONS.some(item => item.id === route.section) ? route.section as Section : 'overview';
@@ -253,16 +255,16 @@ export default function GuestDashboardPage() {
             ) : (
               <Card>
                 <div className="flex items-start gap-3 mb-5">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${latest.request_status === 'approved' ? 'bg-green-100 text-green-700' : latest.request_status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>
-                    {latest.request_status === 'approved' ? <CheckCircle2 size={24} /> : latest.request_status === 'pending' ? <Clock3 size={24} /> : <AlertCircle size={24} />}
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${(latest.display_status ?? latest.request_status) === 'approved' ? 'bg-green-100 text-green-700' : (latest.display_status ?? latest.request_status) === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>
+                    {(latest.display_status ?? latest.request_status) === 'approved' ? <CheckCircle2 size={24} /> : (latest.display_status ?? latest.request_status) === 'pending' ? <Clock3 size={24} /> : <AlertCircle size={24} />}
                   </div>
                   <div>
                     <h2 className="text-xl font-bold text-[#080677]">Latest request #{latest.request_id}</h2>
-                    <p className="text-sm text-slate-600 mt-1">Status: <span className={`font-semibold ${latest.request_status === 'approved' ? 'text-green-700' : latest.request_status === 'pending' ? 'text-amber-700' : 'text-red-700'}`}>{REQUEST_LABEL[latest.request_status]}</span></p>
+                    <p className="text-sm text-slate-600 mt-1">Status: <span className={`font-semibold ${(latest.display_status ?? latest.request_status) === 'approved' ? 'text-green-700' : (latest.display_status ?? latest.request_status) === 'pending' ? 'text-amber-700' : 'text-red-700'}`}>{REQUEST_LABEL[latest.display_status ?? (latest.window_ended && ['pending', 'approved'].includes(latest.request_status) ? 'expired' : latest.request_status)]}</span></p>
                   </div>
                 </div>
                 {latest.documents && <button type="button" className="guest-text-button mb-4" onClick={() => setDocumentRequest(latest.request_id)}>View submitted photos<ArrowRight size={18}/></button>}
-                {latest.request_status === 'pending' && <p className="text-sm text-slate-600 mb-5">An Administrator will review your request. No QR pass is issued until it is approved; you will be notified here.</p>}
+                {(latest.display_status ?? latest.request_status) === 'pending' && <p className="text-sm text-slate-600 mb-5">An Administrator will review your request. No QR pass is issued until it is approved; you will be notified here.</p>}
                 {latest.request_status === 'rejected' && latest.review_remarks && <p className="text-sm text-red-700 mb-5">Reason: {latest.review_remarks}</p>}
                 <div className="grid sm:grid-cols-2 gap-3 text-sm">
                   <div className="rounded-xl bg-slate-50 p-4"><p className="text-slate-500">Declared driver / passengers</p><p className="font-medium mt-1">{latest.driver ? `${latest.driver.name} · ${latest.driver.passenger_count} passenger(s)` : 'Not provided on this older request'}</p>{latest.driver && <p className="text-xs mt-2">License {latest.driver.license_reference} · Expires {latest.driver.license_expiry}. Physical license check required at gate.</p>}</div>
@@ -279,7 +281,7 @@ export default function GuestDashboardPage() {
                   {requests.slice(1).map(r => (
                     <li key={r.request_id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span>#{r.request_id} · {r.plate_number} · {formatCampusDateTime(r.valid_from)}</span>
-                      <span className="font-medium text-slate-600">{REQUEST_LABEL[r.request_status]}{r.pass ? ` · pass ${PASS_LABEL[r.pass.status].toLowerCase()}` : ''}</span>
+                      <span className="font-medium text-slate-600">{REQUEST_LABEL[r.display_status ?? (r.window_ended && ['pending', 'approved'].includes(r.request_status) ? 'expired' : r.request_status)]}{r.pass ? ` · pass ${PASS_LABEL[r.pass.status].toLowerCase()}` : ''}</span>
                     </li>
                   ))}
                 </ul>
@@ -320,7 +322,7 @@ export default function GuestDashboardPage() {
         )}
 
         {section === 'notifications' && <Notifications notices={notices} onChanged={load} />}
-        {section === 'profile' && profile && <ProfileForm profile={profile} onSaved={message => { notify(message); load(); }} />}
+        {section === 'profile' && profile && <ProfileForm profile={profile} onSaved={async message => { await Promise.all([load(), refreshUser()]); notify(message); }} />}
       <Modal open={documentRequest !== null} onClose={() => setDocumentRequest(null)} title="Your submitted photos" size="lg">{documentRequest !== null && <VisitorDocuments requestId={documentRequest}/>}</Modal>
 
       {openPass && <FullScreenPass pass={openPass} name={name} onClose={() => setOpenPass(null)} />}
@@ -382,7 +384,7 @@ function RequestForm({ vehicles, onAddVehicle, onSubmitted }: { vehicles: Vehicl
     try {
       const body = new FormData();
       Object.entries(form).forEach(([key, value]) => body.append(key, key === 'driver_is_requester' ? (value === 'true' ? '1' : '0') : value));
-      body.append('driver_license_photo', licensePhoto!); body.append('vehicle_photo', vehiclePhoto!);
+      await appendVisitorPhotos(body, licensePhoto!, vehiclePhoto!);
       const result = await apiRequest<{ message: string }>('/api/guest/requests', { method: 'POST', body });
       setForm(empty); setLicensePhoto(null); setVehiclePhoto(null); setStep(0); onSubmitted(result.message);
     } catch (err) {
@@ -390,7 +392,7 @@ function RequestForm({ vehicles, onAddVehicle, onSubmitted }: { vehicles: Vehicl
         setErrors(err.fieldErrors); setError(err.message);
         const errorStep = groups.findIndex(group => group.some(key => err.fieldErrors[key]));
         if (errorStep >= 0) setStep(errorStep);
-      } else setError('Your request could not be submitted. Please try again.');
+      } else setError(err instanceof Error ? err.message : 'Your request could not be submitted. Please try again.');
     } finally { setBusy(false); }
   };
   const field = (key: keyof typeof empty, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <label className="guest-field"><span>{label}</span><input {...props} value={form[key]} onChange={set(key)} disabled={busy} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `error-${key}` : undefined} className={inputClass(errors[key])} /><span id={`error-${key}`}><FieldError message={errors[key]} /></span></label>;
@@ -399,7 +401,7 @@ function RequestForm({ vehicles, onAddVehicle, onSubmitted }: { vehicles: Vehicl
   return <div ref={formTop} className="guest-request-layout">
     <form onSubmit={submit} className="min-w-0" noValidate>
       <Card>
-        <div className="guest-section-heading"><span className="guest-eyebrow">PLAN YOUR CAMPUS VISIT</span><h2>Visitor parking request</h2><p>A few details now. A smoother arrival later.</p></div>
+        <div className="guest-section-heading"><h2>Request a visit</h2></div>
         <ol className="guest-stepper" aria-label="Request progress">{['Visit details', 'Driver', 'Photos & review'].map((title, index) => <li key={title} aria-current={step === index ? 'step' : undefined} className={index === step ? 'is-current' : index < step ? 'is-complete' : ''}><span>{index < step ? <CheckCircle2 size={17}/> : index + 1}</span><strong>{title}</strong></li>)}</ol>
         {step === 0 && <fieldset disabled={busy} className="guest-fieldset"><legend>Your visit</legend>
           <div className="guest-form-grid">
@@ -420,18 +422,18 @@ function RequestForm({ vehicles, onAddVehicle, onSubmitted }: { vehicles: Vehicl
             {field('passenger_count', 'Passengers, excluding driver *', { type: 'number', min: 0, max: 99, inputMode: 'numeric' })}
           </div><p className="guest-inline-note"><Shield size={16}/> The driver must bring the same physical license on the visit.</p>
         </fieldset>}
-        {step === 2 && <fieldset disabled={busy} className="guest-fieldset"><legend>Photos for advance review</legend>
-          <p className="guest-muted">PASS staff will compare these photos with your request before issuing a QR pass.</p>
-          <div className="guest-form-grid"><PhotoUpload label="Driver’s license (front)" hint="Clear photo. Name, photo, number and expiry must be readable." file={licensePhoto} onChange={setLicensePhoto} error={errors.driver_license_photo} disabled={busy}/><PhotoUpload label="Vehicle with visible plate" hint="Show the vehicle and its plate together in one clear photo." file={vehiclePhoto} onChange={setVehiclePhoto} error={errors.vehicle_photo} disabled={busy}/></div>
-          <div className="guest-review-summary"><h3>Check your visit details</h3><dl><div><dt>Vehicle</dt><dd>{chosenVehicle?.plate_number} · {chosenVehicle?.type_name}</dd></div><div><dt>Date / time</dt><dd>{form.visit_date} · {form.arrival_time}–{form.departure_time}</dd></div><div><dt>Driver</dt><dd>{form.driver_is_requester === 'true' ? user?.name : form.driver_name}</dd></div><div><dt>Passengers</dt><dd>{form.passenger_count}, excluding driver</dd></div><div><dt>Destination</dt><dd>{form.visiting}</dd></div><div><dt>Purpose</dt><dd>{form.purpose}</dd></div></dl></div>
-          <p className="guest-inline-note"><Shield size={16}/> Photos are private to you and authorized PASS staff. Approval is for your visit; parking remains first-come, first-served.</p>
+        {step === 2 && <fieldset disabled={busy} className="guest-fieldset"><legend>Upload photos</legend>
+          
+          <div className="guest-form-grid"><PhotoUpload label="Driver’s license (front)" hint="Keep the name, number and expiry readable." file={licensePhoto} onChange={setLicensePhoto} error={errors.driver_license_photo} disabled={busy}/><PhotoUpload label="Vehicle with visible plate" hint="Include the whole vehicle and its plate." file={vehiclePhoto} onChange={setVehiclePhoto} error={errors.vehicle_photo} disabled={busy}/></div>
+          <div className="guest-review-summary"><h3>Review your visit</h3><dl><div><dt>Vehicle</dt><dd>{chosenVehicle?.plate_number} · {chosenVehicle?.type_name}</dd></div><div><dt>Date / time</dt><dd>{form.visit_date} · {form.arrival_time}–{form.departure_time}</dd></div><div><dt>Driver</dt><dd>{form.driver_is_requester === 'true' ? user?.name : form.driver_name}</dd></div><div><dt>Passengers</dt><dd>{form.passenger_count}, excluding driver</dd></div><div><dt>Destination</dt><dd>{form.visiting}</dd></div><div><dt>Purpose</dt><dd>{form.purpose}</dd></div></dl></div>
+          <p className="guest-inline-note"><Shield size={16}/> Only you and PASS staff can view these photos. Parking is subject to availability.</p>
         </fieldset>}
         {error && <p role="alert" className="guest-error">{error}</p>}
         {Object.keys(errors).length > 0 && <p role="alert" className="guest-error">Please check the highlighted fields before continuing.</p>}
-        <div className="guest-form-actions"><span className="guest-muted">Step {step + 1} of 3</span><div>{step > 0 && <button type="button" className="guest-secondary" disabled={busy} onClick={() => changeStep(step - 1)}>Back</button>}<button type="submit" className="guest-primary" disabled={busy}>{busy ? 'Uploading & submitting…' : step < 2 ? 'Continue' : 'Submit for review'}{!busy && <ArrowRight size={17}/>}</button></div></div>
+        <div className="guest-form-actions"><span className="guest-muted">Step {step + 1} of 3</span><div>{step > 0 && <button type="button" className="guest-secondary" disabled={busy} onClick={() => changeStep(step - 1)}>Back</button>}<button type="submit" className="guest-primary" disabled={busy}>{busy ? 'Submitting…' : step < 2 ? 'Continue' : 'Submit request'}{!busy && <ArrowRight size={17}/>}</button></div></div>
       </Card>
     </form>
-    <aside className="guest-guide"><span className="guest-eyebrow">BEFORE YOU ARRIVE</span><h3>A little preparation,<br/>a smoother visit.</h3><ol><li><span>1</span><div><strong>Submit ahead</strong><p>Choose tomorrow or a later date and upload clear photos.</p></div></li><li><span>2</span><div><strong>Wait for approval</strong><p>Your QR pass appears after staff review. Watch your notifications.</p></div></li><li><span>3</span><div><strong>Bring your QR & license</strong><p>Staff match your driver and plate at the gate. Availability is checked on arrival.</p></div></li></ol><p className="guest-guide-footer">DR. YANGA’S COLLEGES, INC.<br/>Marciano Campus · Visitor parking</p></aside>
+    <aside className="guest-guide"><h3>Before your visit</h3><ol><li><span>1</span><div><strong>Submit your request</strong><p>Choose tomorrow or a later date.</p></div></li><li><span>2</span><div><strong>Wait for approval</strong><p>Check My QR Passes for your pass.</p></div></li><li><span>3</span><div><strong>Bring your QR pass and license</strong><p>Show both at the gate.</p></div></li></ol></aside>
   </div>;
 }
 
@@ -550,8 +552,8 @@ function Notifications({ notices, onChanged }: { notices: Notice[]; onChanged: (
 
 // ----------------------------------------------------------------- profile
 
-function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (message: string) => void }) {
-  const [form, setForm] = useState({ full_name: profile.full_name, contact_number: profile.contact_number ?? '', affiliation: profile.affiliation ?? '' });
+function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (message: string) => Promise<void> }) {
+  const [form, setForm] = useState({ first_name: profile.first_name, middle_name: profile.middle_name ?? '', last_name: profile.last_name, contact_number: profile.contact_number ?? '', affiliation: profile.affiliation ?? '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -564,7 +566,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (message
     setError('');
     try {
       const r = await apiRequest<{ message: string }>('/api/guest/profile', { method: 'PATCH', body: form });
-      onSaved(r.message);
+      await onSaved(r.message);
     } catch (err) {
       if (err instanceof ApiError) { setErrors(err.fieldErrors); setError(err.message); } else setError('Your profile could not be saved.');
     } finally {
@@ -577,7 +579,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (message
       <Card>
         <SectionTitle icon={<User size={22} />} title="Profile" subtitle={`Guest account ${profile.user_code}`} />
         <div className="grid sm:grid-cols-2 gap-5">
-          <div className="sm:col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1.5">Full name *</label><input value={form.full_name} onChange={set('full_name')} className={inputClass(errors.full_name)} disabled={busy} /><FieldError message={errors.full_name} /></div>
+          {(['first_name', 'middle_name', 'last_name'] as const).map((key, i) => <div key={key}><label htmlFor={'profile-' + key} className="block text-sm font-medium text-slate-700 mb-1.5">{['First name *', 'Middle name (optional)', 'Last name *'][i]}</label><input id={'profile-' + key} autoComplete={['given-name', 'additional-name', 'family-name'][i]} maxLength={100} required={i !== 1} value={form[key]} onChange={set(key)} className={inputClass(errors[key])} disabled={busy} /><FieldError message={errors[key]} /></div>)}
           <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label><input value={profile.email} disabled className={`${inputClass()} bg-slate-50 text-slate-500`} /><p className="text-xs text-slate-400 mt-1">Your sign-in email cannot be changed here.</p></div>
           <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Contact number *</label><input type="tel" value={form.contact_number} onChange={set('contact_number')} className={inputClass(errors.contact_number)} disabled={busy} /><FieldError message={errors.contact_number} /></div>
           <div className="sm:col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1.5">Company / affiliation <span className="text-slate-400">(optional)</span></label><input value={form.affiliation} onChange={set('affiliation')} className={inputClass(errors.affiliation)} disabled={busy} /></div>

@@ -11,12 +11,12 @@ export default function GuestRegisterPage() {
   const [verificationMessage, setVerificationMessage] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [form, setForm] = useState({
-    fullName: '', email: '', phone: '', password: '', confirmPwd: '',
+    first_name: '', middle_name: '', last_name: '', email: '', phone: '', password: '', confirmPwd: '',
     agree: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const set = (k: string, v: string | boolean) => setForm(f => ({ ...f, [k]: k === 'fullName' && typeof v === 'string' ? v.toUpperCase() : v }));
+  const set = (k: string, v: string | boolean) => setForm(f => ({ ...f, [k]: ['first_name', 'middle_name', 'last_name'].includes(k) && typeof v === 'string' ? v.toUpperCase() : v }));
 
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState('');
@@ -24,7 +24,8 @@ export default function GuestRegisterPage() {
   // Same rules as the server (POST /api/guest/register).
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!/^\S+(\s+\S+)+$/.test(form.fullName.trim())) e.fullName = 'Enter your first and last name';
+    if (!form.first_name.trim()) e.first_name = 'First name is required';
+    if (!form.last_name.trim()) e.last_name = 'Last name is required';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Valid email is required';
     if (!/^(\+63|0)9\d{9}$/.test(form.phone.replace(/[\s-]/g, ''))) e.phone = 'Enter a mobile number like 09171234567';
     if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) e.password = 'Use at least 8 characters with letters and numbers';
@@ -33,7 +34,7 @@ export default function GuestRegisterPage() {
     return Object.keys(e).length === 0;
   };
 
-  const FIELD: Record<string, string> = { full_name: 'fullName', email: 'email', contact_number: 'phone', password: 'password', agree: 'agree' };
+  const FIELD: Record<string, string> = { email: 'email', contact_number: 'phone', password: 'password', agree: 'agree' };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +46,7 @@ export default function GuestRegisterPage() {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          full_name: form.fullName.trim(),
+          first_name: form.first_name.trim(), middle_name: form.middle_name.trim(), last_name: form.last_name.trim(),
           email: form.email.trim(),
           contact_number: form.phone,
           password: form.password,
@@ -90,7 +91,7 @@ export default function GuestRegisterPage() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 mb-6">
           <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />
           <div className="text-sm text-amber-700">
-            <strong>Account creation is not parking approval.</strong> After registering, verify your email, then sign in and submit your visit purpose, schedule, and required vehicle details. A temporary visitor QR pass can only be issued after approval.
+            <strong>Account creation is not parking approval.</strong> Verify your email, then submit a visit request. Approval is required for a visitor QR pass.
           </div>
         </div>
 
@@ -99,12 +100,12 @@ export default function GuestRegisterPage() {
           <div>
             <h3 className="font-semibold text-[#080677] flex items-center gap-2 mb-4"><User size={16} /> Personal Information</h3>
             <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-slate-700 block mb-1.5">Full Name <span className="text-red-500">*</span></label>
-                <input aria-label="Full Name" value={form.fullName} onChange={e => set('fullName', e.target.value)} placeholder="Juan dela Cruz"
-                  className={`w-full border ${errors.fullName ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
-                {errors.fullName && <p className="text-xs text-red-500 mt-1">{errors.fullName}</p>}
-              </div>
+              {(['first_name', 'middle_name', 'last_name'] as const).map((key, i) => <div key={key}>
+                <label htmlFor={'guest-' + key} className="text-sm font-medium text-slate-700 block mb-1.5">{['First Name', 'Middle Name (optional)', 'Last Name'][i]}{i !== 1 && <span className="text-red-500"> *</span>}</label>
+                <input id={'guest-' + key} aria-label={['First Name', 'Middle Name (optional)', 'Last Name'][i]} autoComplete={['given-name', 'additional-name', 'family-name'][i]} maxLength={100} required={i !== 1} value={form[key]} onChange={e => set(key, e.target.value)} aria-invalid={!!errors[key]}
+                  className={`w-full border ${errors[key] ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
+                {errors[key] && <p className="text-xs text-red-500 mt-1">{errors[key]}</p>}
+              </div>)}
               <div>
                 <label className="text-sm font-medium text-slate-700 block mb-1.5">Email Address <span className="text-red-500">*</span></label>
                 <input aria-label="Email Address" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="juan@email.com"
