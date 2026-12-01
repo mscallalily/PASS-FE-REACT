@@ -1,8 +1,9 @@
+import { transactionDashboardFilters } from '../../lib/dashboardFilters';
 import ParkingLayoutExport from '../../components/ParkingLayoutExport';
 import QrScanner from '../../components/QrScanner';
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader, Card, Badge, Button, Table, SearchBar, Select, Modal, StatCard, Toast, Input } from '../../components/ui';
 import { ageSensorAvailability, loadSensorSnapshot, type SensorSnapshot } from '../../lib/sensorAvailability';
@@ -364,10 +365,13 @@ function EntryExitRecords({ areas, notify, onShowOnMap }: {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [area, setArea] = useState('');
-  const [status, setStatus] = useState('');
+  const [params] = useSearchParams();
+  const initial = transactionDashboardFilters(params.toString());
+  const [status, setStatus] = useState(initial.status);
   const [date, setDate] = useState('');
   const [method, setMethod] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(initial.category);
+  useEffect(() => { const next = transactionDashboardFilters(params.toString()); setStatus(next.status); setCategory(next.category); }, [params]);
   const [view, setView] = useState<'transactions' | 'denied'>('transactions');
   const [gate, setGate] = useState<'entry' | 'exit' | null>(null);
   const [reportFor, setReportFor] = useState<TransactionRow | null>(null);

@@ -17,7 +17,7 @@ export function validateFile(f: File, accept = ACCEPT): string | null {
  * `capture` adds a camera "Retake Photo" option (where the device supports it) next to "Reupload";
  * `preview` shows the chosen image before submission.
  */
-export default function FileUpload({ label, file, error, onChange, onError, accept = ACCEPT, capture = false, preview = false, disabled = false, prepare }: {
+export default function FileUpload({ label, file, error, onChange, onError, accept = ACCEPT, capture = false, preview = false, disabled = false, prepare, required = false }: {
   label: string;
   file: File | null;
   error?: string;
@@ -29,7 +29,10 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
   disabled?: boolean;
   /** Optional step before validation, e.g. fitting an oversized phone photo. */
   prepare?: (f: File) => Promise<File>;
+  required?: boolean;
 }) {
+  const id = React.useId();
+  const [localError, setLocalError] = useState('');
   const ref = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const picked = useRef(0);
@@ -52,15 +55,17 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
       setPreparing(false);
     }
     const problem = validateFile(chosen, accept);
+    setLocalError(problem ?? '');
     if (problem) onError(problem);
     else onChange(chosen);
   };
   disabled = disabled || preparing;
   const imageAccept = accept.split(',').filter(type => type.startsWith('image/')).join(',') || IMAGE_ACCEPT;
+  const problem = error || localError;
   return (
-    <div>
-      <label className="text-sm font-medium text-slate-700 block mb-1.5">{label}</label>
-      <input ref={ref} type="file" accept={accept} className="hidden" disabled={disabled} onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+    <div className="pass-file-upload" role="group" aria-label={label} aria-describedby={problem ? id + '-error' : id + '-help'}>
+      <label htmlFor={id} className="text-sm font-medium text-slate-700 block mb-1.5">{label}{required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>
+      <input id={id} aria-label={'Upload ' + label} aria-invalid={problem ? true : undefined} aria-describedby={problem ? id + '-error' : id + '-help'} required={required && !file} ref={ref} type="file" accept={accept} className="hidden" disabled={disabled} onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />
       {capture && <input ref={cameraRef} type="file" accept={imageAccept} capture="environment" className="hidden" disabled={disabled} onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} />}
       {file ? (
         <div className="space-y-2">
@@ -68,9 +73,9 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
             <FileText size={18} className="text-green-600 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-slate-700 truncate">{file.name}</p>
-              <p className="text-xs text-slate-400">{(file.size / 1024).toFixed(0)} KB</p>
+              <p className="text-xs text-green-700">{(file.size / 1024).toFixed(0)} KB · Ready to submit</p>
             </div>
-            <button type="button" disabled={disabled} onClick={() => onChange(null)} className="text-slate-400 hover:text-red-500 disabled:opacity-50" aria-label="Remove file"><X size={16} /></button>
+            <button type="button" disabled={disabled} onClick={() => { setLocalError(''); onChange(null); }} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50" aria-label="Remove file"><X size={16} /></button>
           </div>
           {previewUrl && <img src={previewUrl} alt={`Preview of ${label}`} className="max-h-64 w-full rounded-xl border border-slate-200 object-contain bg-slate-50" />}
           {capture && (
@@ -83,24 +88,25 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
       ) : capture ? (
         <div className="grid gap-2 sm:grid-cols-2">
           <button type="button" disabled={disabled} onClick={() => cameraRef.current?.click()}
-            className={`flex flex-col items-center gap-1.5 border-2 border-dashed ${error ? 'border-red-400' : 'border-slate-300'} rounded-xl px-4 py-5 text-slate-500 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors disabled:opacity-50`}>
+            className={`flex flex-col items-center gap-1.5 border-2 border-dashed ${problem ? 'border-red-400' : 'border-slate-300'} rounded-xl px-4 py-5 text-slate-500 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors disabled:opacity-50`}>
             <Camera size={20} /><span className="text-sm font-medium">Take Photo</span><span className="text-xs text-slate-400">Uses the camera where supported</span>
           </button>
           <button type="button" disabled={disabled} onClick={() => ref.current?.click()}
-            className={`flex flex-col items-center gap-1.5 border-2 border-dashed ${error ? 'border-red-400' : 'border-slate-300'} rounded-xl px-4 py-5 text-slate-500 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors disabled:opacity-50`}>
+            className={`flex flex-col items-center gap-1.5 border-2 border-dashed ${problem ? 'border-red-400' : 'border-slate-300'} rounded-xl px-4 py-5 text-slate-500 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors disabled:opacity-50`}>
             <Upload size={20} /><span className="text-sm font-medium">Upload Image</span><span className="text-xs text-slate-400">JPG or PNG · up to {MAX_FILE_MB} MB</span>
           </button>
         </div>
       ) : (
         <button type="button" disabled={disabled} onClick={() => ref.current?.click()}
-          className={`w-full flex flex-col items-center gap-1.5 border-2 border-dashed ${error ? 'border-red-400' : 'border-slate-300'} rounded-xl px-4 py-6 text-slate-500 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors`}>
+          className={`w-full flex flex-col items-center gap-1.5 border-2 border-dashed ${problem ? 'border-red-400' : 'border-slate-300'} rounded-xl px-4 py-6 text-slate-500 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors`}>
           <Upload size={20} />
           <span className="text-sm font-medium">Tap to upload</span>
           <span className="text-xs text-slate-400">{accept.includes('application/pdf') ? 'JPG, PNG or PDF' : 'JPG or PNG'} · up to {MAX_FILE_MB} MB</span>
         </button>
       )}
       {preparing && <p className="text-xs text-slate-500 mt-1" role="status">Preparing photo…</p>}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      <p id={id + '-help'} className="text-xs text-slate-500 mt-2">{file ? 'Selected on this device. Submit the form to upload it.' : 'Choose a clear, readable file.'}{required ? ' Required.' : ''}</p>
+      {problem && <p id={id + '-error'} role="alert" className="text-xs text-red-600 mt-1">{problem}</p>}
     </div>
   );
 }

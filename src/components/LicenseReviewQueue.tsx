@@ -1,3 +1,4 @@
+import { useAuth } from '../context/AuthContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, FileText, RefreshCw, CheckCircle, XCircle, HelpCircle } from 'lucide-react';
 import { Card, Badge, Button, Table, Modal, Select, SearchBar } from './ui';
@@ -11,6 +12,8 @@ type CheckResult = 'pass' | 'fail' | 'uncertain';
 
 interface OcrResult {
   signup_manual_review?: boolean;
+  applicant_editable?: boolean;
+  submitted_fields?: { license_number?: string; birth_date?: string; expiry_date?: string };
   decision?: string;
   reasons?: string[];
   notes?: string[];
@@ -74,6 +77,7 @@ const formatDate = (value: string | null, withTime = false) =>
 
 /** Staff/admin queue for driver's license verification, backed by the Laravel API. */
 export default function LicenseReviewQueue({ onToast }: { onToast: (message: string, type?: 'success' | 'error') => void }) {
+  const isAdmin = useAuth().user?.role === 'admin';
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -150,7 +154,7 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
 
   const startDecision = (row: Row, d: Decision) => {
     setDecision({ row, decision: d });
-    setPrinted({ license_number: '', birth_date: '', expiry_date: '' });
+    setPrinted({ license_number: row.ocr_result?.submitted_fields?.license_number || row.license_number || '', birth_date: row.ocr_result?.submitted_fields?.birth_date || '', expiry_date: row.ocr_result?.submitted_fields?.expiry_date || row.expiry_date || '' });
     setReason(d === 'needs_correction' ? (row.verification_reason ?? '') : '');
     setActionError('');
   };
@@ -163,7 +167,7 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
       const result = await apiRequest<{ message: string }>(`/api/licenses/${decision.row.license_id}/review`, {
         method: 'PATCH',
         body: { decision: decision.decision, reason: reason.trim() || null,
-          ...(decision.decision === 'verified' && decision.row.ocr_result?.signup_manual_review ? { ...printed, confirmed_identity: true } : {}) },
+          ...(decision.decision === 'verified' && (decision.row.ocr_result?.signup_manual_review || decision.row.ocr_result?.applicant_editable) ? { ...printed, confirmed_identity: true } : {}) },
       });
       setDecision(null);
       onToast(`${decision.row.owner_name || 'License'}: ${result.message}`);
@@ -226,7 +230,7 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
   return (
     <Card>
       <div className="p-5 border-b border-slate-50 space-y-3">
-        <p className="text-sm text-slate-500">License photos with an OCR confidence of 80% or higher go to staff review. Lower scores require a new photo.</p>
+        <p className="text-sm text-slate-500">OCR is advisory. Admin reviews the original license and confirms the corrected fields before approval.</p>
         <SearchBar value={search} onChange={setSearch} placeholder="Search by owner, ID, or license number...">
           <Select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="">All Status</option>
@@ -358,9 +362,9 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
                 )}
               </div>
 
-              {selected.verification_status !== 'processing' && (
+              {isAdmin && selected.verification_status !== 'processing' && (
                 <details className="pt-2 border-t border-slate-100">
-                  <summary className="cursor-pointer text-sm font-medium text-slate-600">Staff exception review</summary>
+                  <summary className="cursor-pointer text-sm font-medium text-slate-600">Admin document review</summary>
                   <div className="mt-3 flex gap-2 flex-wrap">
                   {selected.verification_status !== 'verified' && (
                     <Button size="sm" variant="success" onClick={() => startDecision(selected, 'verified')}>Approve manually</Button>
@@ -412,7 +416,7 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
                 />
               </div>
             )}
-            {decision.decision === 'verified' && decision.row.ocr_result?.signup_manual_review && <div className="space-y-3">
+            {decision.decision === 'verified' && (decision.row.ocr_result?.signup_manual_review || decision.row.ocr_result?.applicant_editable) && <div className="space-y-3">
               <p className="text-sm text-slate-600">Confirm that the printed name matches the applicant. Enter the details from the submitted license.</p>
               {(['license_number', 'birth_date', 'expiry_date'] as const).map(key => <label className="block text-sm" key={key}>
                 {{ license_number: 'Printed license number', birth_date: 'Printed birth date', expiry_date: 'Printed expiry date' }[key]}
@@ -429,7 +433,7 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
               <Button
                 variant={decision.decision === 'needs_correction' ? 'danger' : decision.decision === 'verified' ? 'success' : 'primary'}
                 onClick={confirmDecision}
-                disabled={busy || !reason.trim() || (decision.decision === 'verified' && !!decision.row.ocr_result?.signup_manual_review && (!preview || Object.values(printed).some(value => !value.trim())))}
+                disabled={busy || !reason.trim() || (decision.decision === 'verified' && !!(decision.row.ocr_result?.signup_manual_review || decision.row.ocr_result?.applicant_editable) && (!preview || Object.values(printed).some(value => !value.trim())))}
               >
                 {busy ? 'Saving...' : decision.decision === 'verified' ? 'Approve exception' : decision.decision === 'needs_correction' ? 'Return to user' : 'Move'}
               </Button>

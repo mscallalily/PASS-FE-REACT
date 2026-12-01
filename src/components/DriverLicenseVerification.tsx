@@ -193,7 +193,7 @@ export default function DriverLicenseVerification({ variant = 'web', signup = fa
 
       <p className="flex items-start gap-2 text-xs text-slate-400">
         <ShieldCheck size={14} className="shrink-0 mt-0.5" />
-        <span>Your document is stored privately and is only visible to you and authorized PASS staff. Photos with an OCR confidence of at least 80% go to staff review. Lower scores require a new photo.</span>
+        <span>Your document is stored privately and is only visible to you and authorized PASS staff. OCR suggestions can be corrected. Admin reviews your original license before approval.</span>
       </p>
     </div>
   );

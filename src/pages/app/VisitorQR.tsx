@@ -3,15 +3,16 @@ import { staffBarrier, type GateTicket } from '../../lib/staffBarrier'; // PASS_
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
 import VisitorDocuments from '../../components/VisitorDocuments';
 import VisitorDocumentCheck from '../../components/VisitorDocumentCheck';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader, Card, Badge, Button, Table, SearchBar, Modal,  Toast, Input, Select } from '../../components/ui';
 import { apiRequest, ApiError } from '../../lib/apiClient';
 import { useTopicVersion, useLiveSync } from '../../lib/liveSync';
 import { CAMPUS_TIMEZONE, formatCampusDateTime } from '../../lib/datetime';
-import { QrCode, Plus, Check, X, Search, LogIn, LogOut, Ban, Copy } from 'lucide-react';
+import { QrCode, Plus, Check, X, Search, LogIn, LogOut, Ban, Copy, Clock, ShieldCheck, Car, User } from 'lucide-react';
 import QrCodeImage from '../../components/QrCode';
 import QrScanner from '../../components/QrScanner';
+import FileUpload, { IMAGE_ACCEPT } from '../../components/FileUpload';
 import { useAuth } from '../../context/AuthContext';
 
 // Visitor registration, access requests and Visitor QR passes, from the
@@ -147,6 +148,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -165,7 +167,10 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
       setError('Please correct the arrival date.');
       return;
     }
-    if (!licensePhoto || !vehiclePhoto) { setError('Upload both the driver’s license and vehicle photos.'); return; }
+    if (!licensePhoto || !vehiclePhoto) {
+      setErrors(previous => ({ ...previous, driver_license_photo: licensePhoto ? '' : 'Choose the actual driver’s license photo.', vehicle_photo: vehiclePhoto ? '' : 'Choose a vehicle photo with a readable plate.' }));
+      setError('Add the required photos highlighted below.'); return;
+    }
     setBusy(true);
     setErrors({});
     setError('');
@@ -174,7 +179,9 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
       if (visitorId) { body.visitor_id = Number(visitorId); ['first_name', 'middle_name', 'last_name', 'contact_number', 'email', 'affiliation'].forEach(k => delete body[k]); }
       const upload = new FormData();
       Object.entries(body).forEach(([key, value]) => { if (value !== null) upload.append(key, String(value)); });
+      setPhase('Preparing your two photos…');
       await appendVisitorPhotos(upload, licensePhoto, vehiclePhoto);
+      setPhase('Uploading photos and submitting the request…');
       const r = await apiRequest<{ message: string }>('/api/visitors/requests', { method: 'POST', body: upload });
       onSaved(r.message);
     } catch (err) {
@@ -185,7 +192,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
   };
 
   const field = (k: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <Input label={label} value={form[k] ?? ''} onChange={set(k)} error={errors[k]} disabled={busy} {...props} />
+    <Input label={label.replace(/\s*\*$/, '')} required={label.trim().endsWith('*')} value={form[k] ?? ''} onChange={set(k)} error={errors[k]} disabled={busy} {...props} />
   );
 
   return (
@@ -240,10 +247,13 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
           {options && <p className="text-xs text-slate-400">Same-day requests are not allowed. Earliest visit date is tomorrow (Manila time). A request may cover up to {options.max_visit_days} days. The pass allows one entry and one exit within this time.</p>}
         </div>
         <div className="space-y-3 border-t pt-4"><h4 className="font-semibold text-slate-700">Actual driver and advance review</h4><div className="grid sm:grid-cols-2 gap-3">{field('driver_name', 'Actual driver’s full name *')}{field('driver_license_number', 'Driver’s license number *')}{field('driver_license_expiry', 'License expiry *', { type: 'date' })}{field('passenger_count', 'Passengers excluding driver *', { type: 'number', min: 0, max: 99 })}</div>
-          <label className="block text-sm font-medium">Driver’s license photo *<input type="file" accept="image/jpeg,image/png" onChange={event => setLicensePhoto(event.target.files?.[0] ?? null)} disabled={busy} className="block w-full text-sm mt-2"/><span className="text-xs text-red-600">{errors.driver_license_photo}</span></label>
-          <label className="block text-sm font-medium">Vehicle photo with visible plate *<input type="file" accept="image/jpeg,image/png" onChange={event => setVehiclePhoto(event.target.files?.[0] ?? null)} disabled={busy} className="block w-full text-sm mt-2"/><span className="text-xs text-red-600">{errors.vehicle_photo}</span></label><p className="text-xs text-slate-500">JPG or PNG, up to 5 MB each. Private photos are reviewed before a QR pass can be issued.</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FileUpload label="Driver’s license photo" required accept={IMAGE_ACCEPT} capture preview file={licensePhoto} disabled={busy} error={errors.driver_license_photo} onChange={file => { setLicensePhoto(file); setErrors(previous => ({ ...previous, driver_license_photo: '' })); }} onError={message => setErrors(previous => ({ ...previous, driver_license_photo: message }))}/>
+            <FileUpload label="Vehicle photo with visible plate" required accept={IMAGE_ACCEPT} capture preview file={vehiclePhoto} disabled={busy} error={errors.vehicle_photo} onChange={file => { setVehiclePhoto(file); setErrors(previous => ({ ...previous, vehicle_photo: '' })); }} onError={message => setErrors(previous => ({ ...previous, vehicle_photo: message }))}/>
+          </div><p className="text-xs text-slate-500">Photos stay private and are reviewed before a QR pass can be issued.</p>
         </div>
         {error && <ErrorBox message={error} />}
+        {busy && <p role="status" className="pass-form-progress"><span/>{phase || 'Checking your request…'}</p>}
         <div className="flex gap-3 justify-end">
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button onClick={submit} disabled={busy}>{busy ? 'Saving...' : 'Submit Request'}</Button>
@@ -503,7 +513,7 @@ function Passes({ notify, onShowPass, reloadKey }: { notify: Notify; onShowPass:
 
 // ----------------------------------------------------------------- verification tab
 
-function Verification({ notify }: { notify: Notify }) {
+export function Verification({ notify }: { notify: Notify }) {
   const gateActor = ['parking_staff', 'admin'].includes(useAuth().user?.role ?? '');
   const [code, setCode] = useState('');
   const [found, setFound] = useState<Lookup | null>(null);
@@ -546,43 +556,45 @@ function Verification({ notify }: { notify: Notify }) {
     }
   };
 
+  const gate = useSyncExternalStore(staffBarrier.subscribe, staffBarrier.snapshot, staffBarrier.snapshot);
+  const blocked = busy || gate.busy || gate.pending || gate.reviewing;
   const ok = found?.entry_allowed;
 
-  return (
-    <div className="max-w-3xl mx-auto grid md:grid-cols-2 gap-5">
-      <Card className="p-6 space-y-4">
-        <div>
-          <h3 className="font-bold text-[#080677] text-lg">Visitor Pass Verification</h3>
-          <p className="text-sm text-slate-500">Scan with your camera, use a keyboard scanner, or enter the pass code. Review the driver and vehicle before recording entry or exit.</p>
-        </div>
-        <QrScanner disabled={busy} onScan={value => { setCode(value); setGateResult(null); void lookup(value); }} />
-        <Input label="Pass code" value={code} onChange={e => { setCode(e.target.value); setFound(null); setGateResult(null); }} onKeyDown={e => { if (e.key === 'Enter') lookup(); }} disabled={busy} placeholder="e.g. 45109880-5ced-457e-…" />
-        <div className="flex gap-2">
-          <Button onClick={() => lookup()} disabled={busy}><Search size={14} /> Check Pass</Button>
-          <Button variant="outline" onClick={() => { setCode(''); setFound(null); setError(''); setGateResult(null); }} disabled={busy}>Clear</Button>
-        </div>
-        {error && <ErrorBox message={error} />}
-        {found && (
-          <div className={`rounded-xl border p-4 space-y-2 text-sm ${ok ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
-            <p className={`font-bold ${ok ? 'text-green-700' : 'text-red-700'}`}>{ok ? 'Valid for entry' : found.inside ? 'Vehicle is inside' : 'Not valid for entry'}</p>
-            {found.entry_problem && <p className={found.inside ? 'text-slate-700' : 'text-red-700'}>{found.entry_problem}</p>}
-            {found.inside && <p className="text-slate-600">Parked at <span className="font-mono font-semibold">{found.inside.slot_code ?? '—'}</span> since {formatCampusDateTime(found.inside.entry_datetime)}.</p>}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button size="sm" variant="success" onClick={() => record('entry')} disabled={busy || !ok}><LogIn size={14} /> Record Entry</Button>
-              <Button size="sm" onClick={() => record('exit')} disabled={busy || !found.inside}><LogOut size={14} /> Record Exit</Button>
-            </div>
+  return <div className="pass-verification">
+    <Card className="pass-scan-card">
+      <div className="pass-step-heading"><span><QrCode size={24}/></span><div><p className="pass-eyebrow">STEP 1 · SCAN OR ENTER</p><h2>Check a visitor pass</h2></div></div>
+      <p className="pass-scan-description">Use a camera or keyboard scanner, or enter the code below. Scanning checks the pass; you choose when to record entry or exit.</p>
+      <QrScanner disabled={blocked} onScan={value => { setCode(value); setGateResult(null); void lookup(value); }}/>
+      <Input label="Visitor pass code" value={code} onChange={event => { setCode(event.target.value); setFound(null); setGateResult(null); }} onKeyDown={event => { if (event.key === 'Enter' && !blocked) void lookup(); }} disabled={blocked} placeholder="Scan or enter the full pass code" hint="Only PASS-issued visitor QR codes are accepted."/>
+      <div className="pass-scan-actions"><Button onClick={() => void lookup()} disabled={blocked || !code.trim()}><Search size={16}/>{busy ? 'Checking…' : 'Check pass'}</Button><Button variant="outline" disabled={blocked} onClick={() => { setCode(''); setFound(null); setError(''); setGateResult(null); }}>Clear</Button></div>
+      {busy && <p role="status" className="text-sm text-slate-500">Checking the latest server records…</p>}
+      {error && <div role="alert"><ErrorBox message={error}/></div>}
+      {(gate.pending || gate.reviewing) && <p role="status" className="pass-gate-notice">{gate.message}</p>}
+      <div className="pass-scan-guidance"><ShieldCheck size={18}/><p>Before recording entry, match the actual driver and vehicle plate against the reviewed visit details.</p></div>
+    </Card>
+    <div className="pass-verification-details">
+      {gateResult && <div role="status" className={'pass-gate-result ' + (['granted','completed'].includes(gateResult.status) ? 'is-success' : '')}><p className="pass-eyebrow">LAST GATE RESULT</p>{gateResult.slot_code && gateResult.status === 'granted' && <strong>Slot {gateResult.slot_code}</strong>}<p>{gateResult.message}</p></div>}
+      {found ? <>
+        <Card className="pass-identity-card">
+          <div className={'pass-access-result ' + (ok ? 'is-valid' : found.inside ? 'is-inside' : 'is-denied')}>
+            {ok ? <ShieldCheck size={28}/> : found.inside ? <Car size={28}/> : <Ban size={28}/>}
+            <div><p className="pass-eyebrow">SERVER PASS CHECK</p><h2>{ok ? 'Valid for entry' : found.inside ? 'Vehicle is inside' : 'Not valid for entry'}</h2>{found.entry_problem && <p>{found.entry_problem}</p>}</div>
           </div>
-        )}
-        {gateResult && (
-          <div className="rounded-xl border border-slate-200 p-4 text-sm">
-            {gateResult.slot_code && gateResult.status === 'granted' && <p className="text-3xl font-bold text-[#080677] mb-1">{gateResult.slot_code}</p>}
-            <p>{gateResult.message}</p>
+          <div className="pass-identity-body">
+            <div className="pass-identity-main"><div><p className="pass-eyebrow">VEHICLE PLATE</p><p className="pass-large-plate">{found.plate_number || 'Not recorded'}</p><p className="text-sm text-slate-500">{found.vehicle_type || 'Visitor vehicle'}</p></div><Badge variant={PASS_BADGE[found.status]}>{PASS_LABEL[found.status]}</Badge></div>
+            <div className="pass-driver-heading"><User size={20}/><div><p className="pass-eyebrow">ACTUAL DRIVER</p><h3>{found.driver?.name || found.visitor_name || 'Not recorded'}</h3></div></div>
+            <div className="pass-visit-facts"><div><span>Valid from</span><strong>{formatCampusDateTime(found.valid_from)}</strong></div><div><span>Valid until</span><strong>{formatCampusDateTime(found.valid_until)}</strong></div><div><span>License reference</span><strong>{found.driver?.license_reference || 'Not recorded'}</strong></div><div><span>Passengers</span><strong>{found.driver ? found.driver.passenger_count : '—'}</strong></div></div>
+            {found.inside && <p className="pass-inside-note"><Clock size={16}/>Slot {found.inside.slot_code || 'not recorded'} · Entered {formatCampusDateTime(found.inside.entry_datetime)}</p>}
+            <div className="pass-record-actions"><Button variant="success" onClick={() => void record('entry')} disabled={blocked || !ok}><LogIn size={18}/>Record Entry</Button><Button onClick={() => void record('exit')} disabled={blocked || !found.inside}><LogOut size={18}/>Record Exit</Button></div>
+            <p className="text-xs text-slate-500">A successful check does not record a gate action. Staff confirmation and server access rules still apply.</p>
           </div>
-        )}
-      </Card>
-      <div>{found ? <div className="space-y-4"><PassCard pass={found} />{found.request_id && <Card><h3 className="font-semibold text-slate-800 mb-3">Approved visit reference</h3>{found.driver && <p className="text-sm mb-3">Driver: <strong>{found.driver.name}</strong> · License {found.driver.license_reference} · {found.driver.passenger_count} passenger(s)</p>}<VisitorDocuments requestId={found.request_id}/><p className="text-xs text-slate-500 mt-3">Match the arriving driver and visible plate with the reviewed photos before recording entry. Handle any mismatch with campus security.</p></Card>}</div> : <Card className="p-8 text-center text-sm text-slate-400 h-full flex items-center justify-center">Pass details appear here.</Card>}</div>
+        </Card>
+        {found.request_id && <Card className="pass-visit-reference"><p className="pass-eyebrow">STEP 2 · MATCH THE VISIT</p><h3>Reviewed driver and vehicle photos</h3><VisitorDocuments requestId={found.request_id}/><p>Match the arriving driver and visible plate with these photos. Refer any mismatch to campus security.</p></Card>}
+        <details className="pass-pass-details"><summary>View pass QR and full code</summary><PassCard pass={found}/></details>
+      </> : <Card className="pass-verification-empty"><span><QrCode size={38}/></span><h2>Ready to check a visitor</h2><p>Scan a PASS visitor QR or enter its code. The driver, vehicle and access result will appear here.</p><div><Check size={15}/>No entry or exit is recorded by scanning alone.</div></Card>}
     </div>
-  );
+  </div>;
+
 }
 
 // ----------------------------------------------------------------- page
