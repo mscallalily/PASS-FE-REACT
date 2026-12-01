@@ -1,7 +1,8 @@
+import { validateFile, IMAGE_ACCEPT } from './FileUpload';
 import { isCollegeDepartment } from '../lib/registrationDepartments';
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RefreshCw, ShieldCheck, Smartphone, Camera } from 'lucide-react';
-import { ApiError, jsonRequest } from '../lib/http';
+import { ApiError, jsonRequest, uploadJson } from '../lib/http';
 import QrCode from './QrCode';
 
 export const REGISTRATION_STEPS = ['Institutional ID', 'Verify email', 'Driver’s license', 'Review & create'] as const;
@@ -31,6 +32,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
   const autoChecked = useRef<File | null>(null);
   const [idFile, setIdFile] = useState<File | null>(null), [idCheck, setIdCheck] = useState<IdCheck | null>(null), [idPreview, setIdPreview] = useState('');
   const [readingId, setReadingId] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const idCamera = useRef<HTMLInputElement>(null), idLibrary = useRef<HTMLInputElement>(null), autoIdChecked = useRef<File | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { alive.current = true; return () => { alive.current = false; generation.current++; }; }, []);
@@ -55,7 +57,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
   }, [session, done, expired]);
   const fail = (e: unknown) => { if (!alive.current) return; setError(e instanceof Error ? e.message : 'The action could not complete. Try again.'); if (e instanceof ApiError) { setErrors(e.fieldErrors); if ([404, 410].includes(e.status)) setExpired(true); } };
   const act = async (action: () => Promise<void>) => {
-    if (busyRef.current) return; busyRef.current = true; generation.current++; setBusy(true); setError(''); setErrors({});
+    if (busyRef.current) return; busyRef.current = true; generation.current++; setBusy(true); setUploadProgress(null); setError(''); setErrors({});
     try { await action(); } catch (e) { fail(e); } finally { busyRef.current = false; if (alive.current) setBusy(false); }
   };
   const call = async <T,>(suffix: string, options: RequestInit = {}, timeout = 30000): Promise<T> => {
@@ -64,7 +66,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
   };
   const chooseId = (chosen?: File) => {
     if (!chosen || busyRef.current) return;
-    if (!['image/jpeg', 'image/png'].includes(chosen.type) || chosen.size > 5 * 1024 * 1024) { setError('Choose a JPG or PNG ID photo of 5 MB or smaller.'); return; }
+    if (validateFile(chosen, IMAGE_ACCEPT)) { setError('Choose a JPG or PNG ID photo of 5 MB or smaller.'); return; }
     setIdFile(chosen); setIdCheck(null); setError(''); setMessage('Reading your institutional ID…');
     setDraft(d => ({ ...INITIAL, email: d.email, registration_category: d.registration_category, department: d.registration_category === 'shs' ? 'Senior High School' : '', contact_number: d.contact_number }));
   };
@@ -72,7 +74,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
     if (!idFile) throw new Error('Upload your institutional ID first.');
     setReadingId(true); const body = new FormData(); body.append('registration_category', draft.registration_category); body.append('school_id_file', idFile);
     try {
-      const r = await jsonRequest<{ data: IdCheck }>('/api/registration/institutional-id', { method: 'POST', headers: { Accept: 'application/json' }, body }, 110000);
+      const r = await uploadJson<{ data: IdCheck }>('/api/registration/institutional-id', body, {}, setUploadProgress);
       setIdCheck(r.data); setMessage(r.data.message);
       if (r.data.receipt) setDraft(d => ({ ...d, ...r.data.fields, ...r.data.profile_fields }));
     } finally { setReadingId(false); }
@@ -91,14 +93,14 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
     for (const key of ID_KEYS) body.append('identity[' + key + ']', draft[key].trim());
     if (draft.registration_category === 'shs') { body.append('year_level', draft.year_level); body.append('section', draft.section); }
     body.append('school_id_file', idFile); body.append('id_check_receipt', idCheck.receipt);
-    const r = await jsonRequest<{ session_id: string; owner_key: string; data: Status; message: string }>('/api/registration/sessions', { method: 'POST', headers: { Accept: 'application/json' }, body });
+    const r = await uploadJson<{ session_id: string; owner_key: string; data: Status; message: string }>('/api/registration/sessions', body, {}, setUploadProgress);
     if (!alive.current) return;
     setSession({ id: r.session_id, key: r.owner_key }); setStatus(r.data); setStep(1); setMessage(r.message); setIdFile(null);
   });
   const verify = () => act(async () => { const r = await call<{ data: Status; message: string }>('/verify', { method: 'POST', body: JSON.stringify({ code }) }); setStatus(r.data); setMessage(r.message); setCode(''); setStep(2); });
   const choose = (chosen?: File) => {
     if (!chosen || busyRef.current) return;
-    if (!['image/jpeg', 'image/png'].includes(chosen.type) || chosen.size > 5 * 1024 * 1024) { setError('Choose a JPG or PNG photo of 5 MB or smaller.'); return; }
+    if (validateFile(chosen, IMAGE_ACCEPT)) { setError('Choose a JPG or PNG photo of 5 MB or smaller.'); return; }
     setFile(chosen); selectedRef.current = true; setError(''); setMessage('Photo selected. Check this photo to read and validate it.');
     // A new selection cannot silently reuse a previous passed result.
     setStatus(s => s ? { ...s, license: null } : s);
@@ -106,7 +108,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
   const checkPhoto = () => act(async () => {
     if (!file) throw new Error('Take or choose a license photo first.');
     setUploading(true); setHandoff(null); const body = new FormData(); body.append('license_file', file);
-    try { const r = await call<{ data: Status }>('/license', { method: 'POST', headers: { Accept: 'application/json' }, body }, 110000); setStatus(r.data); setMessage(r.data.license?.message || 'License check finished.'); setFile(null); selectedRef.current = false; }
+    try { const r = await uploadJson<{ data: Status }>(`/api/registration/sessions/${session!.id}/license`, body, { 'X-Registration-Key': session!.key }, setUploadProgress); setStatus(r.data); setMessage(r.data.license?.message || 'License check finished.'); setFile(null); selectedRef.current = false; }
     finally { setUploading(false); }
   });
   useEffect(() => {
@@ -141,6 +143,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
   return <div className="space-y-5">
     <ol className="grid grid-cols-4 gap-2" aria-label="Registration progress">{REGISTRATION_STEPS.map((label, i) => <li key={label} aria-current={step === i ? 'step' : undefined} className={`text-xs ${i === step ? 'text-blue-800 font-semibold' : 'text-slate-500'}`}><span className={`mb-2 flex h-7 w-7 items-center justify-center rounded-full ${i <= step ? 'bg-blue-700 text-white' : 'bg-slate-100'}`}>{i < step ? <Check size={14} /> : i + 1}</span>{label}</li>)}</ol>
     {error && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}{Object.values(errors).length > 0 && <ul className="mt-2 list-disc pl-5">{Object.entries(errors).filter(([k]) => !['email'].includes(k)).map(([k, value]) => <li key={k}>{value}</li>)}</ul>}</div>}
+    {busy && uploadProgress !== null && <div role="status" aria-live="polite" className="space-y-1 text-sm text-blue-800"><p>{uploadProgress < 100 ? `Uploading photo: ${uploadProgress}%` : 'Photo uploaded. Waiting for the server check…'}</p><progress aria-label="Photo upload" max={100} value={uploadProgress} className="w-full" /></div>}
     {message && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{message}</p>}
     {expired ? <button type="button" className="w-full rounded-xl bg-blue-700 p-3 text-white" onClick={restart} disabled={busy}>Start a new registration</button> : <>
     {step === 0 && <form onSubmit={e => { e.preventDefault(); void start(); }} className="space-y-4">

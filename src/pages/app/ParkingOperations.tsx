@@ -1,4 +1,5 @@
 import ParkingLayoutExport from '../../components/ParkingLayoutExport';
+import QrScanner from '../../components/QrScanner';
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -192,6 +193,7 @@ function GateModal({ open, direction, onClose, onDone, onShowOnMap }: {
           <option value="qr_pass_code">Visitor QR pass code (visitors)</option>
           <option value="plate_number">Plate number (Parking Staff override)</option>
         </Select>
+        {open && method === 'qr_pass_code' && <QrScanner disabled={blocked} onScan={code => { setValue(code); setResult(null); setError(''); }} />}
         <Input
           label={method === 'rfid_tag_uid' ? 'RFID tag UID' : method === 'qr_pass_code' ? 'QR pass code' : 'Plate number'}
           value={value}

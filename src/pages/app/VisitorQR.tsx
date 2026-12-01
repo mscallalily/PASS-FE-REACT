@@ -11,6 +11,7 @@ import { useTopicVersion, useLiveSync } from '../../lib/liveSync';
 import { CAMPUS_TIMEZONE, formatCampusDateTime } from '../../lib/datetime';
 import { QrCode, Plus, Check, X, Search, LogIn, LogOut, Ban, Copy } from 'lucide-react';
 import QrCodeImage from '../../components/QrCode';
+import QrScanner from '../../components/QrScanner';
 import { useAuth } from '../../context/AuthContext';
 
 // Visitor registration, access requests and Visitor QR passes, from the
@@ -44,6 +45,7 @@ interface VisitorRequest {
   driver?: { name: string; is_requester: boolean; license_reference: string | null; license_expiry: string | null; passenger_count: number } | null;
   request_id: number;
   request_status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+  display_status?: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
   purpose: string | null;
   valid_from: string | null;
   valid_until: string | null;
@@ -58,7 +60,7 @@ interface VisitorRequest {
 }
 
 interface Options {
-  visitors: { visitor_id: number; first_name: string; last_name: string; contact_number: string | null; is_blacklisted: number | boolean; plates: string[] }[];
+  visitors: { visitor_id: number; first_name: string; middle_name?: string | null; last_name: string; contact_number: string | null; is_blacklisted: number | boolean; plates: string[] }[];
   vehicle_types: { vehicle_type_id: number; type_name: string; area_name: string }[];
   max_visit_days: number;
 }
@@ -151,7 +153,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
     setVisitorId(''); setLicensePhoto(null); setVehiclePhoto(null);
     setErrors({});
     setError('');
-    setForm({ first_name: '', last_name: '', contact_number: '', email: '', affiliation: '', plate_number: '', vehicle_type_id: '', make: '', model: '', color: '', purpose: '', visiting: '', valid_from: campusLocal(1440), valid_until: campusLocal(1680), driver_name: '', driver_license_number: '', driver_license_expiry: '', passenger_count: '0' });
+    setForm({ first_name: '', middle_name: '', last_name: '', contact_number: '', email: '', affiliation: '', plate_number: '', vehicle_type_id: '', make: '', model: '', color: '', purpose: '', visiting: '', valid_from: campusLocal(1440), valid_until: campusLocal(1680), driver_name: '', driver_license_number: '', driver_license_expiry: '', passenger_count: '0' });
     apiRequest<Options>('/api/visitors/options').then(setOptions).catch(err => setError(err instanceof Error ? err.message : 'Unable to load form options.'));
   }, [open]);
 
@@ -169,7 +171,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
     setError('');
     try {
       const body: Record<string, unknown> = { ...form, vehicle_type_id: form.vehicle_type_id ? Number(form.vehicle_type_id) : null };
-      if (visitorId) { body.visitor_id = Number(visitorId); ['first_name', 'last_name', 'contact_number', 'email', 'affiliation'].forEach(k => delete body[k]); }
+      if (visitorId) { body.visitor_id = Number(visitorId); ['first_name', 'middle_name', 'last_name', 'contact_number', 'email', 'affiliation'].forEach(k => delete body[k]); }
       const upload = new FormData();
       Object.entries(body).forEach(([key, value]) => { if (value !== null) upload.append(key, String(value)); });
       await appendVisitorPhotos(upload, licensePhoto, vehiclePhoto);
@@ -196,7 +198,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
             <option value="">New visitor</option>
             {options?.visitors.map(v => (
               <option key={v.visitor_id} value={v.visitor_id} disabled={!!v.is_blacklisted}>
-                {v.first_name} {v.last_name}{v.contact_number ? ` · ${v.contact_number}` : ''}{v.plates.length ? ` · ${v.plates.join(', ')}` : ''}{v.is_blacklisted ? ' · blacklisted' : ''}
+                {[v.first_name, v.middle_name, v.last_name].filter(Boolean).join(' ')}{v.contact_number ? ` · ${v.contact_number}` : ''}{v.plates.length ? ` · ${v.plates.join(', ')}` : ''}{v.is_blacklisted ? ' · blacklisted' : ''}
               </option>
             ))}
           </Select>
@@ -204,6 +206,7 @@ function RequestForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
           {!visitorId && (
             <div className="grid sm:grid-cols-2 gap-3">
               {field('first_name', 'First name *')}
+              {field('middle_name', 'Middle name (optional)', { maxLength: 100 })}
               {field('last_name', 'Last name *')}
               {field('contact_number', 'Contact number *')}
               {field('email', 'Email', { type: 'email' })}
@@ -337,7 +340,7 @@ function Requests({ notify, onShowPass, reloadKey, onChanged }: { notify: Notify
             { key: 'window', label: 'Visit Window (Manila)', render: (r: VisitorRequest) => <span className={`text-xs ${r.window_ended ? 'text-slate-400' : ''}`}>{window_(r.valid_from, r.valid_until)}{r.window_ended ? ' · ended' : ''}</span> },
             { key: 'status', label: 'Status', render: (r: VisitorRequest) => (
               <div className="space-y-1">
-                <Badge variant={REQUEST_BADGE[r.request_status]}>{r.request_status}</Badge>
+                <Badge variant={REQUEST_BADGE[r.display_status ?? r.request_status]}>{r.display_status ?? r.request_status}</Badge>
                 {r.reviewed_by && <p className="text-[10px] text-slate-400">by {r.reviewed_by}</p>}
                 {r.review_remarks && <p className="text-[10px] text-slate-500 max-w-[180px]">{r.review_remarks}</p>}
                 {r.pass && <p className="text-[10px]">Pass: <span className="font-semibold">{PASS_LABEL[r.pass.status]}</span></p>}
@@ -361,7 +364,7 @@ function Requests({ notify, onShowPass, reloadKey, onChanged }: { notify: Notify
               <VisitorDocuments requestId={review.row.request_id} onReady={setPhotosReady} stacked />
             </div>
             <div className="min-w-0 space-y-4">
-              <Badge variant={REQUEST_BADGE[review.row.request_status]}>{review.row.request_status}</Badge>
+              <Badge variant={REQUEST_BADGE[review.row.display_status ?? review.row.request_status]}>{review.row.display_status ?? review.row.request_status}</Badge>
               <h3 className="text-lg font-semibold text-[#080677]">{review.row.visitor.name}</h3>
               <VisitorDocumentCheck key={review.row.request_id} requestId={review.row.request_id} />
               <dl className="text-sm divide-y divide-slate-100">
@@ -512,6 +515,7 @@ function Verification({ notify }: { notify: Notify }) {
     if (!value.trim()) { setError('Enter or scan a Visitor QR pass code.'); return; }
     setBusy(true);
     setError('');
+    setFound(null);
     try {
       setFound(await apiRequest<Lookup>(`/api/visitors/passes/lookup?code=${encodeURIComponent(value.trim())}`));
     } catch (err) {
@@ -549,9 +553,10 @@ function Verification({ notify }: { notify: Notify }) {
       <Card className="p-6 space-y-4">
         <div>
           <h3 className="font-bold text-[#080677] text-lg">Visitor Pass Verification</h3>
-          <p className="text-sm text-slate-500">Enter the pass code (or scan it with a keyboard-style scanner). The check uses the same rules as the gate.</p>
+          <p className="text-sm text-slate-500">Scan with your camera, use a keyboard scanner, or enter the pass code. Review the driver and vehicle before recording entry or exit.</p>
         </div>
-        <Input label="Pass code" value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') lookup(); }} disabled={busy} placeholder="e.g. 45109880-5ced-457e-…" />
+        <QrScanner disabled={busy} onScan={value => { setCode(value); setGateResult(null); void lookup(value); }} />
+        <Input label="Pass code" value={code} onChange={e => { setCode(e.target.value); setFound(null); setGateResult(null); }} onKeyDown={e => { if (e.key === 'Enter') lookup(); }} disabled={busy} placeholder="e.g. 45109880-5ced-457e-…" />
         <div className="flex gap-2">
           <Button onClick={() => lookup()} disabled={busy}><Search size={14} /> Check Pass</Button>
           <Button variant="outline" onClick={() => { setCode(''); setFound(null); setError(''); setGateResult(null); }} disabled={busy}>Clear</Button>

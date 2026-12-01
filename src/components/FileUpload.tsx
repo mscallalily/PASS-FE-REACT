@@ -7,6 +7,7 @@ export const IMAGE_ACCEPT = 'image/png,image/jpeg';
 
 export function validateFile(f: File, accept = ACCEPT): string | null {
   if (!accept.split(',').includes(f.type)) return accept.includes('application/pdf') ? 'Upload a JPG, PNG or PDF file' : 'Upload a JPG or PNG photo';
+  if (!Number.isFinite(f.size) || f.size <= 0) return 'This file is empty or unreadable. Choose it again.';
   if (f.size > MAX_FILE_MB * 1024 * 1024) return `File must be ${MAX_FILE_MB} MB or smaller`;
   return null;
 }

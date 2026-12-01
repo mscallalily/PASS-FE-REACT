@@ -52,3 +52,28 @@ export async function blobRequest(url: string, options: RequestInit = {}): Promi
   if (!response.ok) throw await responseError(response);
   return response.blob();
 }
+
+export async function uploadJson<T>(url: string, body: FormData, headers: Record<string, string>, onProgress: (percent: number | null) => void, timeoutMs = 110000): Promise<T> {
+  const response = await new Promise<Response>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url); xhr.timeout = timeoutMs;
+    xhr.setRequestHeader('Accept', 'application/json');
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = event => onProgress(event.lengthComputable && event.total > 0 ? Math.min(100, Math.round(event.loaded / event.total * 100)) : null);
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status > 599) { reject(new ApiError('The server did not complete the upload. Check its status before retrying.', 0, {}, 0, 'network_error')); return; }
+      resolve(new Response([204, 205, 304].includes(xhr.status) ? null : xhr.responseText, { status: xhr.status, headers: { 'Content-Type': xhr.getResponseHeader('Content-Type') || '' } }));
+    };
+    xhr.onerror = () => reject(new ApiError('Upload interrupted. Check your connection and whether the photo was received before retrying.', 0, {}, 0, 'network_error'));
+    xhr.ontimeout = () => reject(new ApiError('The upload or document check took too long. Check its status before trying again.', 0, {}, 0, 'request_timeout'));
+    xhr.onabort = () => reject(new ApiError('Upload cancelled.', 0, {}, 0, 'cancelled'));
+    onProgress(0); xhr.send(body);
+  });
+  if (!response.ok) throw await responseError(response);
+  if (response.status === 204) return undefined as T;
+  try {
+    if (!response.headers.get('Content-Type')?.includes('application/json')) throw new Error();
+    return await response.json();
+  } catch { throw new ApiError('The server returned an incomplete or unexpected response. Check the document status before retrying.', response.status, {}, 0, 'invalid_response'); }
+}

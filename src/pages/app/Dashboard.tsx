@@ -31,6 +31,7 @@ type ParkingOccupancy = {
   capacity: number;
   occupied: number;
   available: number;
+  maintenance?: number;
 };
 
 type DashboardData = {
@@ -53,69 +54,10 @@ function AdminDashboard() {
     const [recentLogs, setRecentLogs] = useState<any[]>([]);
     const [recentLogsError, setRecentLogsError] = useState('');
 
-  useEffect(() => {
-    const token =
-      localStorage.getItem('pass_auth_token') ||
-      sessionStorage.getItem('pass_auth_token');
-
-    if (!token) {
-      setDashboardError('No login token found. Please log in again.');
-      return;
-    }
-const loadDashboard = async () => {
-
-  try {
-    const response = await jsonFetch('/api/admin/dashboard', {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-        if (!response.ok) {
-          throw new Error(
-            response.status === 403
-              ? 'You are not authorized to view this dashboard.'
-              : `Failed to load dashboard (${response.status}).`
-          );
-        }
-
-        const data: DashboardData = await response.json();
-        setDashboardData(data);
-      } catch (error) {
-        setDashboardError(
-          error instanceof Error
-            ? error.message
-            : 'Unable to load dashboard data.'
-        );
-      }
-    };
-
-loadDashboard();
-
-const loadRecentLogs = async () => {
-  try {
-    const response = await jsonFetch('/api/admin/audit-logs?page=1', {
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Audit logs request failed (${response.status})`);
-    }
-
-    const result = await response.json();
-    setRecentLogs((result.data ?? []).slice(0, 5));
-  } catch (error) {
-    setRecentLogsError(error instanceof Error ? error.message : 'Unable to load recent administrative activity.');
-  }
-};
-
-loadRecentLogs();
-}, []);
+  const loadDashboard = useCallback(() => apiRequest<DashboardData>('/api/admin/dashboard'), []);
+  const loadLogs = useCallback(() => apiRequest<{ data: any[] }>('/api/admin/audit-logs?page=1'), []);
+  useLiveLoad(loadDashboard, ['parking', 'vehicles', 'visitors'], data => setDashboardData(data), setDashboardError, true);
+  useLiveLoad(loadLogs, ['parking', 'vehicles', 'visitors'], data => setRecentLogs((data.data ?? []).slice(0, 5)), setRecentLogsError, true);
 
 const activeAlerts: { type: string; msg: string }[] = [];
 
@@ -210,7 +152,7 @@ if (dashboardData) {
             Today's total entries and exits
           </p>
 
-          <ResponsiveContainer width="100%" height={200}>
+          {dashboardData ? <ResponsiveContainer width="100%" height={200}>
             <BarChart
   data={[
     {
@@ -221,12 +163,12 @@ if (dashboardData) {
   ]}
 >
               <XAxis dataKey="time" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
               <Bar dataKey="entries" name="Entries" fill="#2563EB" radius={[4, 4, 0, 0]} />
               <Bar dataKey="exits" name="Exits" fill="#38BDF8" radius={[4, 4, 0, 0]} />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer> : <p role="status" className="text-sm text-slate-500 py-12">{dashboardError ? 'Activity unavailable. Refresh to retry.' : 'Loading activity…'}</p>}
         </Card>
 
         <Card className="p-6">
@@ -234,19 +176,19 @@ if (dashboardData) {
           <p className="text-xs text-slate-400 mb-4">Current capacity utilization</p>
           <div className="space-y-4">
             {(dashboardData?.parking_occupancy ?? []).map((z, i) => {
-              const pct = Math.round((z.occupied / z.capacity) * 100);
+              const pct = z.capacity > 0 ? Math.round((z.occupied / z.capacity) * 100) : 0;
               return (
                 <div key={z.zone}>
                   <div className="flex justify-between text-sm mb-1.5">
                     <span className="font-medium text-slate-600">{z.zone}</span>
                     <span className="font-semibold text-slate-700">{pct}% occupied</span>
                   </div>
-                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: COLORS[i] }} />
+                  <div role="meter" aria-label={z.zone + ' occupancy'} aria-valuemin={0} aria-valuemax={z.capacity || 1} aria-valuenow={z.occupied} title={`${z.occupied} occupied, ${z.available} available, ${z.maintenance ?? 0} maintenance`} className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: COLORS[i] }} />
                   </div>
                   <div className="flex justify-between text-xs text-slate-400 mt-1">
                     <span>{z.occupied} occupied</span>
-                    <span>{z.capacity - z.occupied} free of {z.capacity}</span>
+                    <span>{z.available} available · {z.maintenance ?? 0} maintenance · {z.capacity} total</span>
                   </div>
                 </div>
               );
@@ -278,10 +220,9 @@ if (dashboardData) {
           <div className="space-y-2.5">
             {[
               { label: 'Add User', to: '/app/users', icon: <Users size={16} /> },
-              { label: 'Review Registrations', to: '/app/users/requests', icon: <Clock size={16} /> },
-              { label: 'Review Vehicle Authorization', to: '/app/vehicles/authorization', icon: <Car size={16} /> },
+              { label: 'Review Registrations', to: '/app/users', icon: <Clock size={16} /> },
+              { label: 'Review Vehicle Authorization', to: '/app/vehicles', icon: <Car size={16} /> },
               { label: 'Manage RFID Assignments', to: '/app/rfid', icon: <CreditCard size={16} /> },
-              { label: 'Roles & Permissions', to: '/app/roles', icon: <Shield size={16} /> },
               { label: 'View Reports', to: '/app/reports', icon: <Activity size={16} /> },
             ].map(a => (
               <Link key={a.label} to={a.to}
