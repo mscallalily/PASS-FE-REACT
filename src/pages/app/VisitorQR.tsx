@@ -11,6 +11,7 @@ import { useTopicVersion, useLiveSync } from '../../lib/liveSync';
 import { CAMPUS_TIMEZONE, formatCampusDateTime } from '../../lib/datetime';
 import { QrCode, Plus, Check, X, Search, LogIn, LogOut, Ban, Copy } from 'lucide-react';
 import QrCodeImage from '../../components/QrCode';
+import QrScanner from '../../components/QrScanner';
 import { useAuth } from '../../context/AuthContext';
 
 // Visitor registration, access requests and Visitor QR passes, from the
@@ -514,6 +515,7 @@ function Verification({ notify }: { notify: Notify }) {
     if (!value.trim()) { setError('Enter or scan a Visitor QR pass code.'); return; }
     setBusy(true);
     setError('');
+    setFound(null);
     try {
       setFound(await apiRequest<Lookup>(`/api/visitors/passes/lookup?code=${encodeURIComponent(value.trim())}`));
     } catch (err) {
@@ -551,9 +553,10 @@ function Verification({ notify }: { notify: Notify }) {
       <Card className="p-6 space-y-4">
         <div>
           <h3 className="font-bold text-[#080677] text-lg">Visitor Pass Verification</h3>
-          <p className="text-sm text-slate-500">Enter the pass code (or scan it with a keyboard-style scanner). The check uses the same rules as the gate.</p>
+          <p className="text-sm text-slate-500">Scan with your camera, use a keyboard scanner, or enter the pass code. Review the driver and vehicle before recording entry or exit.</p>
         </div>
-        <Input label="Pass code" value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') lookup(); }} disabled={busy} placeholder="e.g. 45109880-5ced-457e-…" />
+        <QrScanner disabled={busy} onScan={value => { setCode(value); setGateResult(null); void lookup(value); }} />
+        <Input label="Pass code" value={code} onChange={e => { setCode(e.target.value); setFound(null); setGateResult(null); }} onKeyDown={e => { if (e.key === 'Enter') lookup(); }} disabled={busy} placeholder="e.g. 45109880-5ced-457e-…" />
         <div className="flex gap-2">
           <Button onClick={() => lookup()} disabled={busy}><Search size={14} /> Check Pass</Button>
           <Button variant="outline" onClick={() => { setCode(''); setFound(null); setError(''); setGateResult(null); }} disabled={busy}>Clear</Button>

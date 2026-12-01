@@ -1,4 +1,5 @@
 import React, { ReactNode, useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { Link } from 'react-router-dom';
 import { X, CheckCircle, AlertTriangle, Info, XCircle, Search, ArrowLeft } from 'lucide-react';
 
@@ -95,10 +96,11 @@ export function Select({ label, children, className = '', ...props }: React.Sele
 export function Modal({ open, onClose, title, children, size = 'md' }: {
   open: boolean; onClose: () => void; title: string; children: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
+  const dialogRef = useDialogFocus(open, onClose);
   if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadein">
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadein">
       <div className={`bg-white rounded-2xl shadow-2xl w-full ${widths[size]} max-h-[90dvh] overflow-y-auto`}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{title}</h2>

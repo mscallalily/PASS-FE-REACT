@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import { Modal, Button, Card as SharedCard, PageHeader, StatCard } from '../components/ui';
 import QrCodeImage from '../components/QrCode';
+import { useDialogFocus } from '../components/useDialogFocus';
 import { apiRequest, ApiError } from '../lib/apiClient';
 import { useTopicVersion } from '../lib/liveSync';
 import { CAMPUS_TIMEZONE, formatCampusDateTime } from '../lib/datetime';
@@ -121,7 +122,7 @@ function PassCard({ pass, onOpen }: { pass: Pass; onOpen: () => void }) {
         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${PASS_TONE[pass.status]}`}>{PASS_LABEL[pass.status]}</span>
       </div>
       <div className="p-5 flex flex-col sm:flex-row gap-5 items-center">
-        <button type="button" onClick={onOpen} className={`shrink-0 ${usable ? '' : 'opacity-40'}`} aria-label="Open QR pass full screen">
+        <button type="button" disabled={!usable} onClick={onOpen} className={`shrink-0 ${usable ? '' : 'opacity-40'}`} aria-label="Open QR pass full screen">
           <QrCodeImage value={pass.pass_code} size={160} />
         </button>
         <div className="text-sm space-y-1.5 w-full">
@@ -129,7 +130,9 @@ function PassCard({ pass, onOpen }: { pass: Pass; onOpen: () => void }) {
           <p><span className="text-slate-500">Valid until:</span> <span className="font-medium">{formatCampusDateTime(pass.valid_until)}</span></p>
           <p><span className="text-slate-500">Uses:</span> <span className="font-medium">{pass.use_count} of {pass.max_uses}</span> <span className="text-xs text-slate-400">(one entry, one exit)</span></p>
           {pass.revoke_reason && <p className="text-red-600">Revoked: {pass.revoke_reason}</p>}
-          <Button size="sm" variant={usable ? 'primary' : 'outline'} onClick={onOpen}><Maximize2 size={14} /> Show at the gate</Button>
+          <Button size="sm" disabled={!usable} variant={usable ? 'primary' : 'outline'} onClick={onOpen}><Maximize2 size={14} /> {pass.status === 'scheduled' ? 'View upcoming pass' : usable ? 'Show at the gate' : 'Pass unavailable'}</Button>
+          {!usable && <p className="text-xs text-red-700">This pass is {PASS_LABEL[pass.status].toLowerCase()} and cannot be used for entry. If your vehicle is still inside, ask parking staff to verify and record its exit.</p>}
+          {pass.status === 'scheduled' && <p className="text-xs text-amber-700">Not valid yet. Valid from {formatCampusDateTime(pass.valid_from)}.</p>}
         </div>
       </div>
     </div>
@@ -138,9 +141,10 @@ function PassCard({ pass, onOpen }: { pass: Pass; onOpen: () => void }) {
 
 /** Full-screen pass for showing on a phone at the Main Entrance / Exit. */
 function FullScreenPass({ pass, name, onClose }: { pass: Pass; name: string; onClose: () => void }) {
+  const dialogRef = useDialogFocus(true, onClose);
   const usable = pass.status === 'active' || pass.status === 'scheduled';
   return (
-    <div className="fixed inset-0 z-[60] bg-white flex flex-col items-center overflow-y-auto p-5" role="dialog" aria-modal="true" aria-label="Visitor QR pass">
+    <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[60] bg-white flex flex-col items-center overflow-y-auto p-5" role="dialog" aria-modal="true" aria-label="Visitor QR pass">
       <div className="w-full max-w-sm flex items-center justify-between mb-4">
         <div className="flex items-center gap-2"><DyciLogo className="h-8" /><span className="font-bold text-[#080677]">PASS</span></div>
         <button type="button" onClick={onClose} className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center" aria-label="Close"><X size={20} /></button>
@@ -158,7 +162,7 @@ function FullScreenPass({ pass, name, onClose }: { pass: Pass; name: string; onC
         <p className="flex justify-between gap-3"><span className="text-slate-500">Uses</span><span className="font-medium">{pass.use_count} of {pass.max_uses}</span></p>
         <p className="pt-2 text-[11px] text-slate-400 break-all">Pass code: {pass.pass_code}</p>
       </div>
-      <p className="text-xs text-slate-500 text-center mt-4 max-w-sm">Show this QR code at the Main Entrance / Exit for one entry and one exit. Turn up your screen brightness if the scanner cannot read it.</p>
+      <p className="text-xs text-slate-500 text-center mt-4 max-w-sm">{pass.status === 'scheduled' ? `Not valid yet. Present this pass from ${formatCampusDateTime(pass.valid_from)}.` : 'Show this QR code at the Main Entrance / Exit for one entry and one exit during its approved window. Turn up your screen brightness if needed.'}</p>
     </div>
   );
 }

@@ -183,7 +183,7 @@ export default function UserManagement() {
 
   const [showAdd, setShowAdd] = useState(false);
   const [toast, setToast] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionId, setActionId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -196,6 +196,8 @@ export default function UserManagement() {
 
   useEffect(() => {
     if (tab === 'Roles & Permissions') return;
+    setLoading(true);
+    setError('');
 
     let cancelled = false;
 
@@ -431,7 +433,7 @@ export default function UserManagement() {
               <p className="py-8 text-center text-sm text-slate-500">
                 Loading users from the database...
               </p>
-            ) : (
+            ) : error ? null : (
               <Table
                 columns={[
                   {
@@ -503,11 +505,7 @@ export default function UserManagement() {
               />
             )}
 
-            {!loading && !error && filtered.length === 0 && (
-              <p className="py-6 text-center text-sm text-slate-400">
-                No users found.
-              </p>
-            )}
+
           </div>
         </Card>
       )}
@@ -516,7 +514,7 @@ export default function UserManagement() {
         <Card>
           <div className="p-5">
             <p className="text-sm text-slate-500 mb-5">
-              {pending.length} pending registration request(s) on this page
+              {loading ? 'Loading pending registrations…' : error ? 'Pending registrations unavailable' : `${pending.length} pending registration request(s) on this page`}
             </p>
 
             {loading ? (
@@ -660,7 +658,7 @@ export default function UserManagement() {
         </Card>
       )}
 
-      {['All Users', 'Pending Approval'].includes(tab) && <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm"><span>{total} records · Page {page} of {lastPage}</span><div className="flex gap-2"><Button variant="outline" disabled={loading || page <= 1} onClick={() => setPage(v => v - 1)}>Previous</Button><Button variant="outline" disabled={loading || page >= lastPage} onClick={() => setPage(v => v + 1)}>Next</Button></div></div>}
+      {['All Users', 'Pending Approval'].includes(tab) && <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm"><span role="status">{loading ? 'Loading records…' : error ? 'Records unavailable' : `${total} records · Page ${page} of ${lastPage}`}</span><div className="flex gap-2"><Button variant="outline" disabled={loading || page <= 1} onClick={() => setPage(v => v - 1)}>Previous</Button><Button variant="outline" disabled={loading || page >= lastPage} onClick={() => setPage(v => v + 1)}>Next</Button></div></div>}
       <Modal
         open={!!selected}
         onClose={() => setSelected(null)}
