@@ -1,0 +1,101 @@
+.rfid-inventory { --rfid-navy: #080677; --rfid-muted: #64748b; }
+.rfid-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rfid-section-heading h2 { color: var(--rfid-navy); font-size: 18px; font-weight: 700; line-height: 1.4; }
+.rfid-section-heading p:not(.rfid-eyebrow) { margin-top: 5px; color: var(--rfid-muted); font-size: 13px; line-height: 1.6; }
+.rfid-eyebrow { color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: .13em; margin-bottom: 5px; }
+.rfid-total, .rfid-list-count { display: inline-flex; align-items: center; gap: 8px; background: #eef2ff; color: var(--rfid-navy); padding: 8px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+.rfid-summary > div { box-shadow: 0 2px 5px #08067705; border-color: #e2e8f0; border-radius: 14px; }
+.rfid-summary > div > div { flex-direction: row; }
+.rfid-summary > div > div > div:last-child { padding: 8px; }
+.rfid-summary .uppercase { min-height: 32px; }
+.rfid-list-header > .flex { margin-bottom: 0; }
+.rfid-summary > div:nth-child(2) { border-top: 3px solid #fbbf24; }
+.rfid-summary > div:nth-child(3) { border-top: 3px solid #34d399; }
+.rfid-summary > div:nth-child(4) { border-top: 3px solid #fda4af; }
+.rfid-summary > div:first-child, .rfid-summary > div:last-child { border-top: 3px solid #a5b4fc; }
+.rfid-summary p.text-2xl { font-size: 30px; font-variant-numeric: tabular-nums; }
+.rfid-summary p.text-xs { line-height: 1.6; }
+.rfid-register { border-color: #dbe3f3; background: linear-gradient(110deg, #f7f9ff, #fff 65%); box-shadow: 0 2px 5px #08067704; }
+.rfid-register-heading { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+.rfid-scanner-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 48px; height: 48px; background: var(--rfid-navy); color: white; border-radius: 13px; }
+.rfid-register-heading h3 { color: var(--rfid-navy); font-size: 16px; font-weight: 700; }
+.rfid-register-heading p { color: var(--rfid-muted); font-size: 13px; line-height: 1.6; margin-top: 3px; }
+.rfid-reader-state { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; border: 1px solid #e2e8f0; background: white; border-radius: 30px; padding: 7px 11px; font-size: 12px; color: #64748b; }
+.rfid-reader-state > span { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+.rfid-reader-state.is-listening { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
+.rfid-reader-state.is-listening > span { background: #10b981; }
+.rfid-workflow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 11px 0 2px; color: #64748b; font-size: 12px; }
+.rfid-workflow > span { display: inline-flex; align-items: center; gap: 7px; }
+.rfid-workflow b { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: #e9edfc; border-radius: 50%; color: var(--rfid-navy); font-size: 11px; }
+.rfid-workflow > svg { color: #b1bad0; }
+.rfid-manual-toggle { min-height: 40px; color: var(--rfid-navy); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.rfid-list { overflow: hidden; border-color: #e2e8f0; box-shadow: 0 3px 12px #08067704; }
+.rfid-list-header { display: grid; gap: 18px; padding: 24px 24px 19px; border-bottom: 1px solid #e2e8f0; }
+.rfid-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.rfid-filter { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 11px; color: #475569; font-size: 12px; font-weight: 500; background: #fff; transition: background .15s, border-color .15s; }
+.rfid-filter > span { padding: 1px 6px; border-radius: 5px; background: #f1f5f9; font-size: 11px; font-variant-numeric: tabular-nums; }
+.rfid-filter:hover { background: #f8faff; border-color: #b8c3eb; }
+.rfid-filter.is-active { background: var(--rfid-navy); color: white; border-color: var(--rfid-navy); }
+.rfid-filter.is-active > span { background: #ffffff24; }
+.rfid-list .pass-responsive-table th { padding: 14px 20px; background: #f8fafc; color: #64748b; letter-spacing: .05em; font-size: 10px; }
+.rfid-list .pass-responsive-table td { padding: 21px 20px; vertical-align: top; border-color: #eef2f7; }
+.rfid-list .pass-responsive-table tbody tr:hover { background: #fafbff; }
+.rfid-list .pass-responsive-table td:first-child { width: 26%; }
+.rfid-list .pass-responsive-table td:nth-child(2) { width: 16%; }
+.rfid-list .pass-responsive-table td:nth-child(3) { width: 20%; }
+.rfid-list .pass-responsive-table td:nth-child(4) { width: 21%; }
+.rfid-identity { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.rfid-uid { display: block; color: #64748b; font-size: 13px; font-weight: 500; line-height: 2; overflow-wrap: anywhere; user-select: all; }
+.rfid-uid strong { display: inline; padding: 4px 6px; color: var(--rfid-navy); background: #e9edff; border: 1px solid #d7dffa; border-radius: 5px; font-size: 15px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.rfid-copy { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: #475569; font-size: 11px; border-radius: 5px; padding: 3px 1px; }
+.rfid-copy:hover { color: var(--rfid-navy); }
+.rfid-source { margin-top: 4px; font-size: 11px; color: #64748b; }
+.rfid-status > span { white-space: normal; font-size: 11px; line-height: 1.6; }
+.rfid-status > p { margin-top: 8px; font-size: 11px; line-height: 1.6; color: #64748b; max-width: 165px; }
+.rfid-owner { min-width: 0; }
+.rfid-plate { display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px; border: 1px solid #dbe1eb; border-radius: 6px; font-family: ui-monospace, monospace; color: #0f172a; font-size: 14px; font-weight: 700; background: #fff; }
+.rfid-plate svg { color: #64748b; flex-shrink: 0; }
+.rfid-owner-name { margin-top: 8px; color: #334155; font-size: 12px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.rfid-owner-meta { margin-top: 2px; color: #64748b; font-size: 11px; line-height: 1.6; text-transform: capitalize; }
+.rfid-unassigned { display: flex; align-items: center; gap: 8px; color: #64748b; font-size: 12px; line-height: 1.6; }
+.rfid-unassigned svg { flex-shrink: 0; color: #94a3b8; }
+.rfid-activity { display: grid; gap: 4px; color: #475569; font-size: 11px; line-height: 1.6; }
+.rfid-activity p { display: flex; flex-direction: column; }
+.rfid-activity p:not(:first-child) { margin-top: 6px; }
+.rfid-activity p > span { color: #64748b; font-size: 10px; font-weight: 600; letter-spacing: .025em; }
+.rfid-activity small { font-size: 10px; color: #64748b; overflow-wrap: anywhere; }
+.rfid-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rfid-history-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--rfid-navy); font-size: 12px; font-weight: 600; }
+.rfid-history-button > span { display: inline-flex; justify-content: center; min-width: 20px; padding: 1px 5px; color: #64748b; background: #f1f5f9; border-radius: 5px; font-size: 10px; }
+.rfid-retire-actions { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.rfid-retire-actions button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: #64748b; font-size: 11px; }
+.rfid-retire-actions button:hover { color: #b91c1c; }
+.rfid-retire-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.rfid-loading { display: grid; gap: 14px; padding: 30px 24px; color: #64748b; font-size: 13px; }
+.rfid-loading-line { display: block; height: 43px; border-radius: 7px; background: linear-gradient(90deg, #f1f5f9, #f8fafc, #f1f5f9); }
+.rfid-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 24px; color: #64748b; text-align: center; font-size: 13px; }
+.rfid-empty > svg { color: #94a3b8; margin-bottom: 4px; }
+.rfid-empty h3 { color: #334155; font-size: 16px; font-weight: 600; }
+.rfid-inventory button:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }
+@media (min-width: 768px) and (max-width: 1150px) {
+  .rfid-list .pass-responsive-table td, .rfid-list .pass-responsive-table th { padding-left: 12px; padding-right: 12px; }
+  .rfid-uid { font-size: 11px; }
+}
+@media (max-width: 767px) {
+  .rfid-summary .uppercase { font-size: 10px; }
+  .rfid-summary > div:last-child { grid-column: 1 / -1; }
+  .rfid-reader-state { margin-left: 0; }
+  .rfid-register-heading > div { flex: 1; min-width: 180px; }
+  .rfid-workflow { gap: 8px; line-height: 1.7; }
+  .rfid-list-header { padding: 20px 16px 16px; gap: 14px; }
+  .rfid-list .pass-responsive-table tbody { padding: 12px; background: #f8fafc; }
+  .rfid-list .pass-responsive-table td, .rfid-list .pass-responsive-table td:first-child, .rfid-list .pass-responsive-table td:nth-child(2), .rfid-list .pass-responsive-table td:nth-child(3), .rfid-list .pass-responsive-table td:nth-child(4) { width: auto; padding: 13px 0; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .rfid-list .pass-responsive-table td::before { font-size: 10px; text-transform: uppercase; letter-spacing: .055em; }
+  .rfid-list .pass-responsive-table tbody tr { padding: 4px 16px; border-radius: 13px; box-shadow: 0 2px 4px #08067703; }
+  .rfid-list .pass-responsive-table td:first-child::before { content: none; }
+  .rfid-identity { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+  .rfid-uid { font-size: 12px; }
+  .rfid-status > p { max-width: none; margin-top: 5px; }
+  .rfid-actions { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 7px 16px; }
+  .rfid-retire-actions { width: 100%; }
+}
