@@ -46,6 +46,7 @@ interface VehicleRecord {
 }
 
 interface VehicleAuthorizationRow extends VehicleRecord {
+  has_or?: boolean | number;
   authorization_id: number;
   authorization_status: AuthorizationStatus;
   owner_code: string | null;
@@ -121,7 +122,7 @@ type DocumentCheckStatus = 'processing' | 'passed' | 'retake_required' | 'needs_
 interface DocumentCheck { status: DocumentCheckStatus; reasons: string[]; checkedAt: string | null; approvalSource: string | null }
 const DOCUMENT_CHECK_LABEL: Record<DocumentCheckStatus, string> = {
   processing: 'Automatic CR check in progress', passed: 'CR check passed', retake_required: 'Clearer CR photo needed',
-  pending_review: 'Pending staff review', needs_correction: 'Correction needed', unavailable: 'Check could not finish',
+  pending_review: 'Pending Admin review', needs_correction: 'Correction needed', unavailable: 'Check could not finish',
 };
 
 interface VehicleRow {
@@ -228,14 +229,14 @@ function VehiclePhotoPanel({ id, editable, onSaved, hasPhoto }: { id: string | n
   </div>;
 }
 
-function CrDocumentPreview({ vehicleId, onLoaded }: { vehicleId: number; onLoaded?: () => void }) {
+function CrDocumentPreview({ vehicleId, onLoaded, kind = 'cr' }: { vehicleId: number; onLoaded?: () => void; kind?: 'or' | 'cr' }) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
     let objectUrl = '';
-    apiBlob(`/api/vehicles/${vehicleId}/documents/cr`).then(blob => {
+    apiBlob(`/api/vehicles/${vehicleId}/documents/${kind}`).then(blob => {
       if (!active) return;
       objectUrl = URL.createObjectURL(blob);
       setUrl(objectUrl);
@@ -249,28 +250,29 @@ function CrDocumentPreview({ vehicleId, onLoaded }: { vehicleId: number; onLoade
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [vehicleId]);
+  }, [vehicleId, kind]);
 
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
   if (!url) return <p role="status" className="text-sm text-slate-600">Loading the Certificate of Registration…</p>;
-  return <img src={url} alt="Submitted Certificate of Registration" onLoad={onLoaded}
+  return <img src={url} alt={kind === 'or' ? 'Submitted Official Receipt' : 'Submitted Certificate of Registration'} onLoad={onLoaded}
     onError={() => setError('The CR image could not be displayed.')} className="max-h-[65vh] w-full object-contain" />;
 }
 
 function CrReviewPanel({ row, onSaved }: { row: VehicleAuthorizationRow; onSaved: (message: string) => void }) {
+  const [inspectedOr, setInspectedOr] = useState(false);
   const [inspected, setInspected] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function decide(decision: 'approve' | 'return') {
-    if (busy || (decision === 'approve' ? !inspected : !reason.trim())) return;
+    if (busy || (decision === 'approve' ? (!inspected || (!!row.has_or && !inspectedOr)) : !reason.trim())) return;
     setBusy(true);
     setError('');
     try {
       const result = await apiRequest<{ message: string }>(`/api/vehicles/authorizations/${row.authorization_id}/review`, {
         method: 'PATCH',
-        body: JSON.stringify({ decision, ...(decision === 'approve' ? { confirmed_cr: true } : { reason: reason.trim() }) }),
+        body: JSON.stringify({ decision, ...(decision === 'approve' ? { confirmed_cr: true, ...(row.has_or ? {confirmed_or: true} : {}) } : { reason: reason.trim() }) }),
       });
       onSaved(result.message);
     } catch (err) {
@@ -284,11 +286,12 @@ function CrReviewPanel({ row, onSaved }: { row: VehicleAuthorizationRow; onSaved
     <p className="text-sm font-medium">{[row.plate_number, row.vehicle_type, row.make, row.model, row.color, row.year_model].filter(Boolean).join(' · ')}</p>
     {row.remarks && <p className="text-sm text-slate-600">{row.remarks}</p>}
     <CrDocumentPreview key={row.vehicle_id} vehicleId={row.vehicle_id} onLoaded={() => setInspected(true)} />
-    <p className="text-sm text-slate-600">Approve only after checking the CR against these details and confirming that any printed validity date is current.</p>
+    {!!row.has_or && <CrDocumentPreview vehicleId={row.vehicle_id} kind="or" onLoaded={() => setInspectedOr(true)} />}
+    <p className="text-sm text-slate-600">Approve only after checking the OR/CR against these details and confirming that any printed validity date is current.</p>
     <Input label="Reason for returning" value={reason} onChange={event => setReason(event.target.value)} maxLength={255} disabled={busy} />
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <div className="flex flex-wrap gap-2">
-      <Button disabled={busy || !inspected} onClick={() => void decide('approve')}>Confirm CR and approve</Button>
+      <Button disabled={busy || !inspected || (!!row.has_or && !inspectedOr)} onClick={() => void decide('approve')}>Confirm CR and approve</Button>
       <Button variant="outline" disabled={busy || !reason.trim()} onClick={() => void decide('return')}>Return for correction</Button>
     </div>
   </div>;
@@ -318,6 +321,7 @@ export default function VehicleManagement() {
   const [crReview, setCrReview] = useState<VehicleAuthorizationRow | null>(null);
   const [crPreview, setCrPreview] = useState<{ vehicleId: number; plate: string } | null>(null);
   const [photoVehicleId, setPhotoVehicleId] = useState<number | null>(null);
+  const [orFile, setOrFile] = useState<File | null>(null);
   const [crFile, setCrFile] = useState<File | null>(null);
   // What was read from each document; null when no photo is selected.
   const [crReading, setCrReading] = useState<DocReading | null>(null);
@@ -413,7 +417,7 @@ export default function VehicleManagement() {
   const confirmChecked = () => setCheckedDetails(c => ({ ...c, ...Object.fromEntries(uncertainDetails.map(key => [key, details[key]])) }));
 
   function openRegistration(vehicle: VehicleRow | null = null) {
-    setSelected(null); setCorrectingVehicle(vehicle); setCrFile(null); setCrReading(null);
+    setSelected(null); setCorrectingVehicle(vehicle); setOrFile(null); setCrFile(null); setCrReading(null);
     setDetailEdits({}); setCheckedDetails({}); setEditingDetails(false); setRegisterError('');
     setShowRegister(true);
   }
@@ -444,7 +448,7 @@ export default function VehicleManagement() {
       {!check && vehicle.rejectionReason && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 break-words"><span className="font-semibold">Correction requested: </span>{vehicle.rejectionReason}</p>}
       {check?.status === 'unavailable' && <Button className="w-full min-h-12" variant="outline" disabled={!!retryingId} onClick={() => retryDocumentCheck(vehicle)}>{retryingId === vehicle.id ? 'Checking…' : 'Retry automatic check'}</Button>}
       {check?.status !== 'processing' && <Button className="w-full min-h-12" onClick={() => openRegistration(vehicle)}>{check?.status === 'retake_required' ? 'Retake or re-upload CR' : 'Correct & resubmit'}</Button>}
-      <p className="text-xs text-slate-500">Correct this record and upload the CR again. Approval is automatic once every check passes.</p>
+      <p className="text-xs text-slate-500">Correct this record and upload the CR again. Admin will review the corrected details and documents before approval.</p>
     </div>;
   }
 
@@ -464,9 +468,10 @@ export default function VehicleManagement() {
       const body = new FormData();
       Object.entries(details).forEach(([key, value]) => { if (value.trim()) body.append(key, key === 'vehicle_type' ? value : value.trim().toUpperCase()); });
       body.append('cr_document', crFile);
+      if (orFile) body.append('or_document', orFile);
       const data = await apiRequest<{ message: string; document_check?: DocumentCheck | null }>(correctingVehicle ? `/api/vehicles/${correctingVehicle.id}/resubmit` : '/api/vehicles', { method: 'POST', body });
       // Reached only after the server saved the registration and its documents.
-      setCrFile(null); setCrReading(null); setDetailEdits({}); setCheckedDetails({});
+      setOrFile(null); setCrFile(null); setCrReading(null); setDetailEdits({}); setCheckedDetails({});
       setShowRegister(false); setCorrectingVehicle(null); setSelected(null);
       setAuthReloadKey(k => k + 1); setVehicleReloadKey(k => k + 1); setMyReloadKey(k => k + 1);
       showToast(data.message, 'success', 9000);
@@ -811,7 +816,7 @@ export default function VehicleManagement() {
                 </div> },
                 { key: 'actions', label: 'Actions', render: (r: VehicleAuthorizationRow) => {
                   if (r.authorization_status === 'pending') {
-                    if (r.document_check_status === 'pending_review') {
+                    if (r.document_check_status === 'pending_review' && user?.role === 'admin') {
                       return <Button size="sm" variant="outline" onClick={() => setCrReview(r)}>Review CR</Button>;
                     }
                     return <span className="text-xs text-slate-500">{r.document_check_status ? DOCUMENT_CHECK_LABEL[r.document_check_status] ?? r.document_check_status : 'Awaiting CR upload'}</span>;
@@ -1013,12 +1018,13 @@ export default function VehicleManagement() {
         ) : (
           <div className="space-y-4">
             {correctingVehicle && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 break-words">{correctingVehicle.rejectionReason || 'Review and correct this existing vehicle registration.'}</p>}
-            <p className="text-sm text-slate-600">Upload a clear photo of the Certificate of Registration. Approval is automatic when the CR matches the reviewed details and the other eligibility checks pass.</p>
+            <p className="text-sm text-slate-600">Upload a clear photo of the Certificate of Registration. OCR provides suggestions. Correct the fields below; Admin must review the uploaded documents before approving the vehicle.</p>
             <div className="space-y-2">
                 <FileUpload accept={IMAGE_ACCEPT} capture preview disabled={registerBusy} label="Certificate of Registration (CR)" file={crFile}
                   onChange={f => { setCrFile(f); setCrReading(f ? READING : null); setRegisterError(''); }} onError={setRegisterError} />
                 <DocumentAutofill compact file={crFile} documentType="vehicle_cr" onFields={(fields, flags, status, notes) => setCrReading({ status, fields, flags, notes })} />
             </div>
+            <FileUpload accept={IMAGE_ACCEPT} preview disabled={registerBusy} label="Official Receipt (OR) — optional supporting document" file={orFile} onChange={setOrFile} onError={setRegisterError} />
             {crFile && (
               <section aria-label="Review vehicle details" className="rounded-xl border border-slate-200 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -1071,7 +1077,7 @@ export default function VehicleManagement() {
                     </div>
                   </div>
                 )}
-                {(editingDetails || (!readingDocuments && missingDetails.length > 0)) && (
+                {(
                   <fieldset disabled={registerBusy} className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
                     <Input label="Plate Number" placeholder="ABC 1234" value={details.plate_number} error={!details.plate_number ? 'Not read from the CR.' : undefined}
                       onChange={e => setDetailEdits(d => ({ ...d, plate_number: e.target.value.toUpperCase() }))} />
@@ -1090,7 +1096,7 @@ export default function VehicleManagement() {
                 )}
               </section>
             )}
-            <p className="text-xs text-slate-500">PASS compares the CR with the reviewed vehicle details. If OCR cannot confirm the details, PASS may send the CR to staff review or return the form for correction. RFID assignment is a separate step after approval.</p>
+            <p className="text-xs text-slate-500">OCR results are advisory. Your uploaded CR and corrected details are saved for Admin review, even when OCR cannot confirm them. RFID assignment is a separate step after approval.</p>
             {registerError && <p role="alert" className="text-sm text-red-700">{registerError}</p>}
             <div className="flex gap-3 pt-2">
               <Button onClick={registerVehicle} disabled={registerBusy || readingDocuments || !crFile}>
