@@ -51,7 +51,7 @@ function AdminDashboard() {
   const [dashboardData, setDashboardData] =
     useState<DashboardData | null>(null);
     const [dashboardError, setDashboardError] = useState('');
-    const [recentLogs, setRecentLogs] = useState<any[]>([]);
+    const [recentLogs, setRecentLogs] = useState<any[] | null>(null);
     const [recentLogsError, setRecentLogsError] = useState('');
 
   const loadDashboard = useCallback(() => apiRequest<DashboardData>('/api/admin/dashboard'), []);
@@ -90,7 +90,7 @@ if (dashboardData) {
 }
   return (
 
-    <div className="animate-fadein space-y-6">
+    <div className="pass-dashboard animate-fadein space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[#080677]">Administrative Dashboard</h1>
         <p className="text-sm text-slate-500 mt-1">System overview — {formatCampusDate(new Date(), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
@@ -99,13 +99,13 @@ if (dashboardData) {
       {/* Summary Cards */}
       {dashboardError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {dashboardError}
+          {dashboardData ? 'Showing the last loaded figures. ' + dashboardError : dashboardError}
         </div>
       )}
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          label="Total Users"
+          to="/app/users" label="Total Users"
           value={dashboardData ? String(dashboardData.summary.total_users) : '...'}
           icon={<Users size={20} />}
           color="blue"
@@ -113,7 +113,7 @@ if (dashboardData) {
         />
 
         <StatCard
-          label="Vehicles"
+          to="/app/vehicles/authorization" label="Vehicles"
           value={dashboardData ? String(dashboardData.summary.total_vehicles) : '...'}
           icon={<Car size={20} />}
           color="sky"
@@ -121,7 +121,7 @@ if (dashboardData) {
         />
 
         <StatCard
-          label="RFID Tags"
+          to="/app/rfid" label="RFID Tags"
           value={dashboardData ? String(dashboardData.summary.total_rfid_tags) : '...'}
           icon={<CreditCard size={20} />}
           color="purple"
@@ -133,7 +133,7 @@ if (dashboardData) {
         />
 
         <StatCard
-          label="Pending Approvals"
+          to="/app/users/requests" label="Pending Approvals"
           value={dashboardData ? String(dashboardData.summary.pending_approvals) : '...'}
           icon={<Clock size={20} />}
           color="amber"
@@ -142,6 +142,7 @@ if (dashboardData) {
       </div>
 
 
+      <div className="pass-dashboard-next"><div><p className="pass-eyebrow">NEXT ACTION</p><h2>Review vehicle authorizations</h2><p>{dashboardData ? dashboardData.summary.pending_vehicle_authorizations + ' vehicle request(s) awaiting a decision.' : 'Loading requests…'}</p></div><Link to="/app/vehicles/authorization" className="pass-action-link">Open authorizations <ArrowRight size={16}/></Link></div>
       {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="p-6">
@@ -206,7 +207,7 @@ if (dashboardData) {
           </div>
           <div className="space-y-3">
             {recentLogsError && <p role="alert" className="text-sm text-red-700">{recentLogsError}</p>}
-            {recentLogs.length === 0 ? <p className="text-sm text-slate-400">No administrative activity yet.</p> : recentLogs.map(event => (
+            {recentLogs === null ? <p role="status" className="text-sm text-slate-500">{recentLogsError ? 'Administrative activity unavailable.' : 'Loading administrative activity…'}</p> : recentLogs.length === 0 ? <p className="text-sm text-slate-400">No administrative activity yet.</p> : recentLogs.map(event => (
               <div key={event.log_id} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50">
                 <Activity size={18} className="text-blue-600 shrink-0 mt-1"/>
                 <div className="min-w-0"><p className="text-sm font-medium text-slate-700 break-words">{event.action}</p><p className="text-xs text-slate-500">{event.actor_label || 'System'} · {formatCampusDateTime(event.created_at)}</p></div>
@@ -220,8 +221,8 @@ if (dashboardData) {
           <div className="space-y-2.5">
             {[
               { label: 'Add User', to: '/app/users', icon: <Users size={16} /> },
-              { label: 'Review Registrations', to: '/app/users', icon: <Clock size={16} /> },
-              { label: 'Review Vehicle Authorization', to: '/app/vehicles', icon: <Car size={16} /> },
+              { label: 'Review Registrations', to: '/app/users/requests', icon: <Clock size={16} /> },
+              { label: 'Review Vehicle Authorization', to: '/app/vehicles/authorization', icon: <Car size={16} /> },
               { label: 'Manage RFID Assignments', to: '/app/rfid', icon: <CreditCard size={16} /> },
               { label: 'View Reports', to: '/app/reports', icon: <Activity size={16} /> },
             ].map(a => (
@@ -238,6 +239,7 @@ if (dashboardData) {
       <Card className="p-6">
         <h3 className="font-semibold text-slate-700 mb-4 flex items-center gap-2"><Bell size={18} /> Active Alerts</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {dashboardData && activeAlerts.length === 0 && <p className="text-sm text-slate-500">No capacity or registration alerts right now.</p>}
           {activeAlerts.map((a, i) => (
             <div key={i} className={`flex gap-3 p-4 rounded-xl border ${
               a.type === 'warning' ? 'bg-amber-50 border-amber-200' :
@@ -318,7 +320,7 @@ function ParkingStaffDashboard() {
   const v = (n: number | undefined) => (d ? String(n ?? 0) : '...');
 
   return (
-    <div className="animate-fadein space-y-6">
+    <div className="pass-dashboard animate-fadein space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[#080677]">Parking Staff Dashboard</h1>
         <p className="text-sm text-slate-500 mt-1">
@@ -334,11 +336,11 @@ function ParkingStaffDashboard() {
       {offline && !error && d && <p className="text-xs text-amber-700">Connection lost; figures will update when the server is reachable again.</p>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Today's Entries" value={v(d?.today.entries)} icon={<TrendingUp size={20} />} color="green"
+        <StatCard to="/app/rfid/monitor?method=all&direction=in&result=granted&date=today" label="Today's Entries" value={v(d?.today.entries)} icon={<TrendingUp size={20} />} color="green"
           sub={d ? `${d.today.by_method.rfid} RFID · ${d.today.by_method.qr} QR · ${d.today.by_method.manual} override` : undefined} />
-        <StatCard label="Today's Exits" value={v(d?.today.exits)} icon={<Activity size={20} />} color="blue" />
-        <StatCard label="Denied Access" value={v(d?.today.denied)} icon={<AlertTriangle size={20} />} color="red" sub="today" />
-        <StatCard label="Active Visitors" value={v(d?.active_visitors)} icon={<UserCheck size={20} />} color="sky" sub="visitors parked now" />
+        <StatCard to="/app/rfid/monitor?method=all&direction=out&result=granted&date=today" label="Today's Exits" value={v(d?.today.exits)} icon={<Activity size={20} />} color="blue" />
+        <StatCard to="/app/rfid/monitor?method=all&result=denied&date=today" label="Denied Access" value={v(d?.today.denied)} icon={<AlertTriangle size={20} />} color="red" sub="today" />
+        <StatCard to="/app/parking/transactions?status=active&category=visitor" label="Active Visitors" value={v(d?.active_visitors)} icon={<UserCheck size={20} />} color="sky" sub="visitors parked now" />
       </div>
 
       <Card className="p-6">
@@ -380,8 +382,8 @@ function ParkingStaffDashboard() {
               { label: 'Occupancy', to: '/app/parking/occupancy', color: 'bg-amber-600' },
               { label: 'Access Records', to: '/app/rfid/monitor', color: 'bg-slate-600' },
             ].map(action => (
-              <Link key={action.label} to={action.to} className={`${action.color} text-white p-5 rounded-2xl text-center font-semibold hover:opacity-90 transition-opacity`}>
-                {action.label}
+              <Link key={action.label} to={action.to} className="pass-quick-action">
+                {action.label}<ArrowRight size={17} aria-hidden="true"/>
               </Link>
             ))}
           </div>

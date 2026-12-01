@@ -1,6 +1,7 @@
 import { PAGE_SECTIONS, selectedSection } from '../../lib/pageSections';
+import { accessDashboardFilters } from '../../lib/dashboardFilters';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader, Card, Badge, Table, SearchBar, StatCard, Select, Input, Button } from '../../components/ui';
 import { apiRequest } from '../../lib/apiClient';
@@ -67,15 +68,18 @@ function ErrorBox({ message }: { message: string }) {
 }
 
 function AccessRecords({ reloadKey }: { reloadKey: number }) {
+  const [params] = useSearchParams();
+  const initial = accessDashboardFilters(params.toString());
   const [rows, setRows] = useState<AccessEvent[] | null>(null);
   const [today, setToday] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [method, setMethod] = useState('rfid');
-  const [direction, setDirection] = useState('');
-  const [result, setResult] = useState('');
-  const [date, setDate] = useState('');
+  const [method, setMethod] = useState(initial.method);
+  const [direction, setDirection] = useState(initial.direction);
+  const [result, setResult] = useState(initial.result);
+  const [date, setDate] = useState(initial.date);
+  useEffect(() => { const next = accessDashboardFilters(params.toString()); setMethod(next.method); setDirection(next.direction); setResult(next.result); setDate(next.date); }, [params]);
 
   useEffect(() => { const t = setTimeout(() => setDebounced(search), 300); return () => clearTimeout(t); }, [search]);
 

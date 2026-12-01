@@ -18,6 +18,7 @@ function load(file) {
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true, target: ts.ScriptTarget.ES2020 } }).outputText;
   const module = { exports: {} };
   vm.runInThisContext(`(function(require,module,exports){${code}\n})`)((name) => {
+    if (name.endsWith('.css')) return {};
     if (name === '@zxing/browser') return { BrowserQRCodeReader: class {
       async decodeFromStream(stream, video, callback) {
         callbacks.push(callback);

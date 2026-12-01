@@ -58,7 +58,7 @@ export default function PersonalDashboard() {
     if (data.summary.pending_releases) steps.push({ title: 'Emergency release request pending', detail: 'Follow the staff decision for your current parking session.', to: '/app/vehicle-releases' });
   }
 
-  return <div className="animate-fadein space-y-5 pb-2">
+  return <div className="pass-dashboard animate-fadein space-y-5 pb-2">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-xl font-bold text-[#080677]">My Dashboard</h1><p className="mt-1 text-sm text-slate-500">Hello, {user?.name?.split(' ')[0] || 'there'}. Here’s your latest parking activity.</p></div>
       <Button variant="outline" disabled={busy} onClick={() => setRevision(n => n + 1)}><RefreshCw size={15} className={busy ? 'animate-spin' : ''}/>{busy ? 'Updating…' : 'Refresh'}</Button>
@@ -68,10 +68,10 @@ export default function PersonalDashboard() {
     {!data && busy && <p role="status" className="text-sm text-slate-500">Loading your vehicles and parking activity…</p>}
 
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <StatCard label="My entries today" value={value(data?.summary.today_entries)} icon={<LogIn size={19}/>} color="navy" sub="Your recorded arrivals"/>
-      <StatCard label="My exits today" value={value(data?.summary.today_exits)} icon={<LogOut size={19}/>} color="sky" sub="Your completed departures"/>
-      <StatCard label="My vehicles" value={value(data?.summary.vehicles)} icon={<Car size={19}/>} color="blue" sub={data ? `${data.summary.pending_vehicles} pending authorization` : undefined}/>
-      <StatCard label="Unread updates" value={value(data?.summary.unread_notifications)} icon={<Bell size={19}/>} color="amber" sub="Your PASS notifications"/>
+      <StatCard to="/app/my-history" label="My entries today" value={value(data?.summary.today_entries)} icon={<LogIn size={19}/>} color="navy" sub="Your recorded arrivals"/>
+      <StatCard to="/app/my-history" label="My exits today" value={value(data?.summary.today_exits)} icon={<LogOut size={19}/>} color="sky" sub="Your completed departures"/>
+      <StatCard to="/app/vehicles" label="My vehicles" value={value(data?.summary.vehicles)} icon={<Car size={19}/>} color="blue" sub={data ? `${data.summary.pending_vehicles} pending authorization` : undefined}/>
+      <StatCard to="/app/notifications" label="Unread updates" value={value(data?.summary.unread_notifications)} icon={<Bell size={19}/>} color="amber" sub="Your PASS notifications"/>
     </div>
 
     <div className="grid gap-5 xl:grid-cols-3">

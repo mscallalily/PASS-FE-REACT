@@ -1,5 +1,6 @@
 import React, { ReactNode, useState } from 'react';
 import { useDialogFocus } from './useDialogFocus';
+import '../styles/operations-ui.css';
 import { Link } from 'react-router-dom';
 import { X, CheckCircle, AlertTriangle, Info, XCircle, Search, ArrowLeft } from 'lucide-react';
 
@@ -58,36 +59,40 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 }
 
 // Input
-export function Input({ label, error, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }) {
+export function Input({ label, error, hint, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; hint?: string }) {
   const generatedId = React.useId(), id = props.id || generatedId;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      {label && <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}</label>}
+      {label && <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}{props.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>}
       <input
         {...props}
         id={id}
         aria-invalid={error ? true : props['aria-invalid']}
-        aria-describedby={[props['aria-describedby'], error ? id + '-error' : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[props['aria-describedby'], hint ? id + '-hint' : null, error ? id + '-error' : null].filter(Boolean).join(' ') || undefined}
         className={`w-full min-w-0 min-h-11 border ${error ? 'border-red-400' : 'border-slate-200'} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
       />
-      {error && <p id={id + '-error'} className="text-xs text-red-500">{error}</p>}
+      {hint && <p id={id + '-hint'} className="text-xs text-slate-500">{hint}</p>}
+      {error && <p id={id + '-error'} role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
 
 // Select
-export function Select({ label, children, className = '', ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string }) {
+export function Select({ label, error, children, className = '', ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string }) {
   const generatedId = React.useId(), id = props.id || generatedId;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      {label && <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}</label>}
+      {label && <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}{props.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>}
       <select
         {...props}
         id={id}
+        aria-invalid={error ? true : props['aria-invalid']}
+        aria-describedby={[props['aria-describedby'], error ? id + '-error' : null].filter(Boolean).join(' ') || undefined}
         className={`w-full min-w-0 min-h-11 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
       >
         {children}
       </select>
+      {error && <p id={id + '-error'} role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
@@ -131,8 +136,8 @@ export function Toast({ message, type = 'success', onClose }: { message: string;
 }
 
 // Stat Card
-export function StatCard({ label, value, icon, color = 'blue', sub }: {
-  label: string; value: string | number; icon: ReactNode; color?: string; sub?: string;
+export function StatCard({ label, value, icon, color = 'blue', sub, to }: {
+  label: string; value: string | number; icon: ReactNode; color?: string; sub?: string; to?: string;
 }) {
   const colors: Record<string, string> = {
     blue: 'bg-blue-50 text-blue-600',
@@ -143,8 +148,8 @@ export function StatCard({ label, value, icon, color = 'blue', sub }: {
     sky: 'bg-sky-50 text-sky-600',
     navy: 'bg-[#F4F7FB] text-[#080677]',
   };
-  return (
-    <Card className="p-4 sm:p-5">
+  const content = (
+    <Card className="p-4 sm:p-5 h-full">
       <div className="flex flex-col-reverse sm:flex-row items-start justify-between gap-2">
         <div className="min-w-0 flex-1 break-words">
           <p className="text-xs text-slate-500 font-medium uppercase tracking-wide">{label}</p>
@@ -153,8 +158,10 @@ export function StatCard({ label, value, icon, color = 'blue', sub }: {
         </div>
         <div className={`shrink-0 p-2 sm:p-3 rounded-xl ${colors[color] ?? colors.blue}`}>{icon}</div>
       </div>
+      {to && <span className="pass-stat-detail">View details <ArrowLeft size={12} className="rotate-180" aria-hidden="true"/></span>}
     </Card>
   );
+  return to ? <Link to={to} aria-label={`View ${label}`} className="pass-stat-link">{content}</Link> : content;
 }
 
 // Table
