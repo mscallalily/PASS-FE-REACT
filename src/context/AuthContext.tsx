@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useCallback, useRef, useState, type ReactNode } from 'react';
 import { ApiError, jsonRequest } from '../lib/http';
 export type UserRole = 'admin' | 'parking_staff' | 'student' | 'faculty' | 'employee' | 'guest' | null;
-interface AuthUser { id: string; name: string; email: string; role: UserRole; idNum?: string; dept?: string; accountStatus?: string; emailVerified?: boolean; approvalStep?: 'email' | 'institutional_id' | 'license_processing' | 'license_review' | 'license_correction' | 'license_retry' | 'account_review' | null; schoolIdCheckStatus?: string | null; schoolIdSubmitted?: boolean; registrationCategory?: string | null; yearLevel?: string | null; section?: string | null; }
+interface AuthUser { id: string; name: string; email: string; role: UserRole; idNum?: string; dept?: string; accountStatus?: string; hasUnifiedRegistration?: boolean; canConsolidateRegistration?: boolean; emailVerified?: boolean; approvalStep?: 'email' | 'institutional_id' | 'license_processing' | 'license_review' | 'license_correction' | 'license_retry' | 'account_review' | null; schoolIdCheckStatus?: string | null; schoolIdSubmitted?: boolean; registrationCategory?: string | null; yearLevel?: string | null; section?: string | null; }
 interface AuthContextType { user: AuthUser | null; login: (identifier: string, password: string, remember?: boolean) => Promise<{ success: boolean; role: UserRole }>; logout: () => Promise<void>; refreshUser: () => Promise<void>; isAuthenticated: boolean; ready: boolean; }
 interface ApiUser extends Omit<AuthUser, 'role'> { role: string | null; }
 interface ApiResponse { token?: string; user?: ApiUser; }

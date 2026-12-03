@@ -3,6 +3,7 @@ import { PrivilegedAccountInviteModal, PrivilegedInvitationStatus } from '../../
 import { jsonFetch } from '../../lib/http';
 import { PAGE_SECTIONS, selectedSection } from '../../lib/pageSections';
 
+import RegistrationWorkspace from '../../components/RegistrationWorkspace';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
@@ -334,6 +335,7 @@ export default function UserManagement() {
 
   return (
     <div className="animate-fadein">
+      <RegistrationWorkspace/>
       {toast && (
         <Toast
           message={toast}

@@ -1,3 +1,4 @@
+import RegistrationWorkspace from './RegistrationWorkspace';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, ArrowDownLeft, ArrowRight, Bell, Car, CheckCircle, Clock, CreditCard, FileCheck, LogIn, LogOut, MapPin, RefreshCw, ShieldCheck } from 'lucide-react';
@@ -45,10 +46,10 @@ export default function PersonalDashboard() {
   const licenseLabel = !license ? 'Not submitted' : license.expired ? 'Expired' : license.verification_status === 'verified' ? (licenseReady ? 'Verified' : 'Needs attention') : label(license.verification_status);
   const value = (n: number | undefined) => data ? n ?? 0 : '—';
   const steps: { title: string; detail: string; to: string }[] = [];
-  if (data) {
+  if (data && !user?.hasUnifiedRegistration) {
     if (!license) steps.push({ title: 'Submit your driver’s license', detail: 'Start here before registering a vehicle.', to: '/app/drivers' });
     else if (!licenseReady) steps.push({ title: `Driver’s license · ${licenseLabel}`, detail: license.expired ? 'Update your expired license before your next trip.' : 'View the latest document decision and any required corrections.', to: '/app/drivers' });
-    if (!data.summary.vehicles) steps.push({ title: 'Register your vehicle', detail: 'Photograph your CR; approval is automatic once the details match.', to: '/app/vehicles' });
+    if (!data.summary.vehicles) steps.push({ title: 'Register your vehicle', detail: 'Photograph your CR; your documents receive staff review.', to: '/app/vehicles' });
     if (data.summary.pending_vehicles) steps.push({ title: `${data.summary.pending_vehicles} vehicle authorization${data.summary.pending_vehicles === 1 ? '' : 's'} pending`, detail: 'Open My Vehicles to see the automatic CR check result and what to retake or correct.', to: '/app/vehicles/status' });
     if (data.summary.rejected_vehicles) steps.push({ title: 'Vehicle correction needed', detail: 'Review the reason and correct your vehicle submission.', to: '/app/vehicles/status' });
     if (selected && !['approved', 'pending', 'rejected'].includes(selected.authorization_status)) steps.push({ title: `Vehicle authorization · ${label(selected.authorization_status)}`, detail: 'Review your authorization status before your next trip.', to: '/app/vehicles/status' });
@@ -59,6 +60,7 @@ export default function PersonalDashboard() {
   }
 
   return <div className="pass-dashboard animate-fadein space-y-5 pb-2">
+    {user?.hasUnifiedRegistration && <RegistrationWorkspace/>}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-xl font-bold text-[#080677]">My Dashboard</h1><p className="mt-1 text-sm text-slate-500">Hello, {user?.name?.split(' ')[0] || 'there'}. Here’s your latest parking activity.</p></div>
       <Button variant="outline" disabled={busy} onClick={() => setRevision(n => n + 1)}><RefreshCw size={15} className={busy ? 'animate-spin' : ''}/>{busy ? 'Updating…' : 'Refresh'}</Button>

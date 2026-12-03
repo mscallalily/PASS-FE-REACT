@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext';
 //   - checked immediately after this user's own actions (refreshNow)
 //   - on network errors the last data stays on screen and polling backs off
 
-export type Topic = 'parking' | 'visitors' | 'violations' | 'vehicles' | 'notifications';
+export type Topic = 'parking' | 'visitors' | 'violations' | 'vehicles' | 'notifications' | 'registration';
 
 export const POLL_MS = 5000;
 const ERROR_POLL_MS = 15000;
@@ -28,7 +28,7 @@ interface LiveSync {
   offline: boolean;
 }
 
-const zero: Record<Topic, number> = { parking: 0, visitors: 0, violations: 0, vehicles: 0, notifications: 0 };
+const zero: Record<Topic, number> = { registration: 0, parking: 0, visitors: 0, violations: 0, vehicles: 0, notifications: 0 };
 const LiveSyncContext = createContext<LiveSync>({ versions: zero, refreshNow: () => {}, offline: false });
 
 export function LiveSyncProvider({ children }: { children: React.ReactNode }) {

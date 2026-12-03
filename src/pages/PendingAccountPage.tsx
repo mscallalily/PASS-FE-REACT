@@ -1,3 +1,4 @@
+import CompleteRegistration from '../components/CompleteRegistration';
 import React, { useEffect, useState } from 'react';
 import DriverLicenseVerification from '../components/DriverLicenseVerification';
 import { LicenseProvider } from '../context/LicenseContext';
@@ -47,7 +48,7 @@ export default function PendingAccountPage() {
   return <main className="min-h-screen bg-slate-50 p-6 flex items-center justify-center">
     <section className="bg-white border rounded-2xl p-8 w-full max-w-lg">
       <h1 className="text-2xl font-bold text-[#080677]">Your PASS application</h1>
-      <p className="my-4 bg-amber-50 text-amber-800 rounded-xl p-4">{message}</p>
+      <p className="my-4 bg-amber-50 text-amber-800 rounded-xl p-4">{user?.canConsolidateRegistration ? 'Add your vehicle and OR/CR to complete one registration review.' : message}</p>
       <dl className="space-y-3 text-sm">
         <div><dt className="text-slate-500">Name</dt><dd className="break-words">{user?.name}</dd></div>
         <div><dt className="text-slate-500">Email</dt><dd className="break-words">{user?.email}</dd></div>
@@ -56,8 +57,9 @@ export default function PendingAccountPage() {
         {user?.registrationCategory === 'shs' && <><div><dt className="text-slate-500">Grade / Year Level</dt><dd>{user.yearLevel ? `GRADE ${user.yearLevel}` : '—'}</dd></div><div><dt className="text-slate-500">Section</dt><dd className="break-words">{user.section || '—'}</dd></div></>}
         <div><dt className="text-slate-500">School ID document</dt><dd className="break-words">{approvedSchoolId ? 'Verified' : user?.schoolIdSubmitted ? 'Submitted' : 'Not on file'}</dd></div>
       </dl>
+      {user?.canConsolidateRegistration && <CompleteRegistration/>}
       {needsLicenseAction && <div className="my-5"><LicenseProvider><DriverLicenseVerification signup /></LicenseProvider></div>}
-      <p className="text-sm text-slate-600 my-5">Vehicle registration becomes available after your account is activated.</p>
+      {!user?.canConsolidateRegistration && <p className="text-sm text-slate-600 my-5">Check your account status or contact the reviewer for assistance.</p>}
       {checkError && <p role="alert" className="mb-3 text-sm text-red-700">{checkError}</p>}
       <button disabled={checking} onClick={() => { void checkApproval(); }} className="bg-blue-700 text-white rounded-xl px-4 py-3 mr-3 disabled:opacity-60">{checking ? 'Checking approval status…' : 'Check approval status'}</button>
       <button onClick={() => logout()} className="text-blue-700 underline">Sign out</button>

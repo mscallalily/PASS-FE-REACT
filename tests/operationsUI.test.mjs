@@ -60,9 +60,9 @@ beforeEach(()=>{
 afterEach(async()=>{await act(async()=>root.unmount());dom.window.close();});
 test('admin summary cards link directly to the correct review screens',async()=>{
  user.role='admin';await render(React.createElement(load('pages/app/Dashboard').default));
- assert.equal(host.querySelector('a[aria-label="View Pending Approvals"]').getAttribute('href'),'/app/users/requests');
+ assert.equal(host.querySelector('a[aria-label="View Registration Review"]').getAttribute('href'),'/app/users/requests');
  assert.equal(host.querySelector('a[aria-label="View Vehicles"]').getAttribute('href'),'/app/vehicles/authorization');
- assert.equal(host.querySelector('.pass-dashboard-next a').getAttribute('href'),'/app/vehicles/authorization');
+ assert.equal(host.querySelector('.pass-dashboard-next a').getAttribute('href'),'/app/users/requests');
 });
 test('staff dashboard links preserve all credential types and the intended event filter',async()=>{
  await render(React.createElement(load('pages/app/Dashboard').default));

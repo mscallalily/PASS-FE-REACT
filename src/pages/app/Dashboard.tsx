@@ -20,6 +20,7 @@ type DashboardSummary = {
   total_rfid_tags: number;
   assigned_rfid_tags: number;
   available_rfid_tags: number;
+  pending_registration_applications?: number;
   pending_approvals: number;
   pending_vehicle_authorizations: number;
 };
@@ -62,12 +63,12 @@ function AdminDashboard() {
 const activeAlerts: { type: string; msg: string }[] = [];
 
 if (dashboardData) {
-  const pending = dashboardData.summary.pending_approvals;
+  const pending = dashboardData.summary.pending_approvals + (dashboardData.summary.pending_registration_applications ?? 0);
 
   if (pending > 0) {
     activeAlerts.push({
       type: 'info',
-      msg: `${pending} user registration requests pending approval`,
+      msg: `${pending} registration or account requests awaiting review`,
     });
   }
 
@@ -133,8 +134,8 @@ if (dashboardData) {
         />
 
         <StatCard
-          to="/app/users/requests" label="Pending Approvals"
-          value={dashboardData ? String(dashboardData.summary.pending_approvals) : '...'}
+          to="/app/users/requests" label="Registration Review"
+          value={dashboardData ? String(dashboardData.summary.pending_approvals + (dashboardData.summary.pending_registration_applications ?? 0)) : '...'}
           icon={<Clock size={20} />}
           color="amber"
           sub="Needs action"
@@ -142,7 +143,7 @@ if (dashboardData) {
       </div>
 
 
-      <div className="pass-dashboard-next"><div><p className="pass-eyebrow">NEXT ACTION</p><h2>Review vehicle authorizations</h2><p>{dashboardData ? dashboardData.summary.pending_vehicle_authorizations + ' vehicle request(s) awaiting a decision.' : 'Loading requests…'}</p></div><Link to="/app/vehicles/authorization" className="pass-action-link">Open authorizations <ArrowRight size={16}/></Link></div>
+      <div className="pass-dashboard-next"><div><p className="pass-eyebrow">NEXT ACTION</p><h2>Review registration applications</h2><p>{dashboardData ? (dashboardData.summary.pending_registration_applications ?? 0) + ' complete application(s) awaiting one decision.' : 'Loading requests…'}</p></div><Link to="/app/users/requests" className="pass-action-link">Open applications <ArrowRight size={16}/></Link></div>
       {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="p-6">

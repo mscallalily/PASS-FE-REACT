@@ -2,6 +2,8 @@ import { useTopicVersion } from '../../lib/liveSync';
 import { formatCampusDate } from '../../lib/datetime';
 import { jsonFetch, jsonRequest } from '../../lib/http';
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
+import VehicleRegistrationRenewal from '../../components/VehicleRegistrationRenewal';
+import RegistrationWorkspace from '../../components/RegistrationWorkspace';
 import React, { useEffect, useMemo, useState } from 'react';
 import ListPager from '../../components/ListPager';
 import { listMeta, listPath, type ListMeta } from '../../lib/listPage';
@@ -126,6 +128,7 @@ const DOCUMENT_CHECK_LABEL: Record<DocumentCheckStatus, string> = {
 };
 
 interface VehicleRow {
+  consolidatedApplicationId?: number | null;
   hasPhoto?: boolean;
   rejectionReason?: string | null;
   canResubmit?: boolean;
@@ -321,6 +324,8 @@ export default function VehicleManagement() {
   const [crReview, setCrReview] = useState<VehicleAuthorizationRow | null>(null);
   const [crPreview, setCrPreview] = useState<{ vehicleId: number; plate: string } | null>(null);
   const [photoVehicleId, setPhotoVehicleId] = useState<number | null>(null);
+  const [renewingVehicle,setRenewingVehicle] = useState<VehicleRow|null>(null);
+  const [registrationFrom, setRegistrationFrom] = useState(''), [registrationUntil, setRegistrationUntil] = useState('');
   const [orFile, setOrFile] = useState<File | null>(null);
   const [crFile, setCrFile] = useState<File | null>(null);
   // What was read from each document; null when no photo is selected.
@@ -438,7 +443,8 @@ export default function VehicleManagement() {
     }
   }
   function correctionAction(vehicle: VehicleRow) {
-    if (!isRegularUser || !['pending', 'rejected'].includes(vehicle.authorizationStatus || vehicle.status)) return null;
+    if(isRegularUser && !vehicle.consolidatedApplicationId && (vehicle.authorizationStatus||vehicle.status)==='approved') return <Button disabled={!!vehicle.switchLocked} onClick={()=>setRenewingVehicle(vehicle)}>Renew OR/CR</Button>;
+    if (vehicle.consolidatedApplicationId || !isRegularUser || !['pending', 'rejected'].includes(vehicle.authorizationStatus || vehicle.status)) return null;
     const check = vehicle.documentCheck;
     return <div className="space-y-2">
       {check && <div className={`rounded-xl border p-3 text-sm break-words ${check.status === 'processing' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
@@ -465,7 +471,8 @@ export default function VehicleManagement() {
 
     setRegisterBusy(true); setRegisterError('');
     try {
-      const body = new FormData();
+      if (!orFile || !registrationFrom || !registrationUntil) throw new Error('Upload the current OR and enter the vehicle registration validity period.');
+      const body = new FormData(); body.append('registration_valid_from', registrationFrom); body.append('registration_valid_until', registrationUntil);
       Object.entries(details).forEach(([key, value]) => { if (value.trim()) body.append(key, key === 'vehicle_type' ? value : value.trim().toUpperCase()); });
       body.append('cr_document', crFile);
       if (orFile) body.append('or_document', orFile);
@@ -655,6 +662,8 @@ export default function VehicleManagement() {
 
   return (
     <div className="animate-fadein">
+      {user?.hasUnifiedRegistration && <RegistrationWorkspace/>}
+      {renewingVehicle && <VehicleRegistrationRenewal id={renewingVehicle.id} plate={renewingVehicle.plate} onClose={()=>setRenewingVehicle(null)} onSaved={()=>{setRenewingVehicle(null);setVehicleReloadKey(k=>k+1);setMyReloadKey(k=>k+1);}}/>}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <PageHeader backToDashboard
         title={tab === 'My Vehicles' ? 'My Vehicle' : tab === 'Authorization' ? 'Vehicle Authorization' : tab}
@@ -1024,7 +1033,8 @@ export default function VehicleManagement() {
                   onChange={f => { setCrFile(f); setCrReading(f ? READING : null); setRegisterError(''); }} onError={setRegisterError} />
                 <DocumentAutofill compact file={crFile} documentType="vehicle_cr" onFields={(fields, flags, status, notes) => setCrReading({ status, fields, flags, notes })} />
             </div>
-            <FileUpload accept={IMAGE_ACCEPT} preview disabled={registerBusy} label="Official Receipt (OR) — optional supporting document" file={orFile} onChange={setOrFile} onError={setRegisterError} />
+            <FileUpload accept={IMAGE_ACCEPT} preview disabled={registerBusy} label="Current Official Receipt (OR) — required" file={orFile} onChange={setOrFile} onError={setRegisterError} />
+            <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Registration valid from<input type="date" value={registrationFrom} onChange={e => setRegistrationFrom(e.target.value)} disabled={registerBusy} className="mt-1 w-full rounded-lg border p-3"/></label><label className="text-sm">Registration valid until<input type="date" value={registrationUntil} onChange={e => setRegistrationUntil(e.target.value)} disabled={registerBusy} className="mt-1 w-full rounded-lg border p-3"/></label></div>
             {crFile && (
               <section aria-label="Review vehicle details" className="rounded-xl border border-slate-200 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
