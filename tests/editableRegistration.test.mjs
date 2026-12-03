@@ -34,6 +34,7 @@ test('inconclusive OCR allows corrected ID and license claims, then submits for 
   if(name.endsWith('/FileUpload'))return {validateFile:()=>null,IMAGE_ACCEPT:'image/jpeg,image/png'};
   if(name.endsWith('/registrationDepartments'))return {isCollegeDepartment:()=>true};
   if(name==='./RegistrationVehicleForm')return {__esModule:true,default:({session,onSaved})=>React.createElement('button',{onClick:async()=>onSaved((await request('/api/registration/sessions/'+session.id+'/vehicle')).data)},'Save vehicle and continue')};
+  if(name==='./DocumentAssistancePanel')return {__esModule:true,default:()=>null};
   if(name==='./QrCode')return {__esModule:true,default:()=>null};
   return require(name);
  },mod,mod.exports);

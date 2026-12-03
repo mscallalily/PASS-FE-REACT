@@ -1,3 +1,4 @@
+import DocumentAssistancePanel, { type AssistanceReport } from "./DocumentAssistancePanel"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useAuth } from "../context/AuthContext"
 import { apiBlob, apiRequest, getToken } from "../lib/apiClient"
@@ -17,6 +18,7 @@ export type Application = {
   parking_eligible: boolean
   parking_blockers: string[]
   findings: string[]
+  document_assistance?: AssistanceReport
   identity: {
     name: string
     first_name: string
@@ -495,6 +497,7 @@ export default function RegistrationWorkspace() {
             {own.license.expiry_date} · Vehicle registration valid until{" "}
             {own.vehicle.registration_valid_until}
           </p>
+          <DocumentAssistancePanel key={own.id + "|" + own.revision} report={own.document_assistance} />
           {own.parking_blockers.map((b, i) => (
             <p className="text-sm text-amber-800" key={i}>
               {b}
@@ -578,7 +581,8 @@ export default function RegistrationWorkspace() {
                 : "View previously accepted evidence"}
             </button>
           )}
-          {selected.findings.map((f, i) => (
+          <DocumentAssistancePanel key={selected.id + "|" + selected.revision} report={selected.document_assistance} />
+          {(!selected.document_assistance ? selected.findings : selected.findings.filter(f => f.startsWith("Confirm authorized"))).map((f, i) => (
             <p key={i} className="text-sm text-amber-800">
               {f}
             </p>
