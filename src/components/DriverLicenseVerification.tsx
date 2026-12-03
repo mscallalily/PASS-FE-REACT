@@ -1,3 +1,5 @@
+import { useAuth } from '../context/AuthContext';
+import RegistrationWorkspace from './RegistrationWorkspace';
 import React, { useEffect, useRef, useState } from 'react';
 import { IdCard, Clock, CheckCircle, AlertTriangle, Send, Loader2, ShieldCheck, RefreshCw } from 'lucide-react';
 import FileUpload, { IMAGE_ACCEPT } from './FileUpload';
@@ -21,7 +23,12 @@ const FIELD_MAP: Record<string, string> = {
  * Driver's license submission, used by the web "Driver & License" tab and the mobile license screen.
  * Independent of vehicle registration: a user who answered "No" at sign-up can submit it here later.
  */
-export default function DriverLicenseVerification({ variant = 'web', signup = false }: { variant?: 'web' | 'mobile'; owner?: string; signup?: boolean }) {
+export default function DriverLicenseVerification(props: { variant?: 'web' | 'mobile'; owner?: string; signup?: boolean }) {
+  const { user } = useAuth();
+  return user?.hasUnifiedRegistration ? <RegistrationWorkspace/> : <LegacyDriverLicenseVerification {...props}/>;
+}
+
+function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { variant?: 'web' | 'mobile'; owner?: string; signup?: boolean }) {
   const { status, license, loading, error: loadError, submit, retry } = useLicense();
   const m = variant === 'mobile';
   const [editing, setEditing] = useState(false);

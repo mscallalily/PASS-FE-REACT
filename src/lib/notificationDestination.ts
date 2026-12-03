@@ -7,6 +7,8 @@ export function notificationDestination(note: NotificationReference, role: strin
   if (/violation|wrong_slot|wrong_area/.test(kind)) return role === 'parking_staff' ? { to: '/app/violations', label: 'View violations' } : null;
   if (/access_event|access_denied|gate/.test(kind)) return staff ? { to: '/app/rfid/monitor?method=all', label: 'View access records' } : null;
   if (/vehicle_release/.test(kind) && (staff || member)) return { to: '/app/vehicle-releases', label: 'View vehicle releases' };
+  if (/renewal_vehicle_/.test(kind) && member) return {to:'/app/vehicles/status',label:'Renew vehicle registration'};
+  if (/registration_application|registrationapplication|renewal_/.test(kind)) return role === 'admin' ? {to:'/app/users',label:'Review registration'} : member ? {to:'/app/drivers',label:'Registration and renewals'} : null;
   if (/license|driverlicense/.test(kind)) return staff ? { to: '/app/vehicles/licenses', label: 'Review licenses' } : member ? { to: '/app/drivers', label: 'View my license' } : null;
   if (/visitor|qr_pass/.test(kind)) return staff ? { to: '/app/visitors', label: 'View visitor requests' } : role === 'guest' ? { to: '/guest-dashboard', label: 'View my visit' } : null;
   if (/rfid/.test(kind)) return staff ? { to: '/app/rfid', label: 'View RFID credentials' } : member ? { to: '/app/vehicles/rfid-requests', label: 'View my RFID assignment' } : null;
