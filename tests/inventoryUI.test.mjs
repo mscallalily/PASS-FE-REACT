@@ -30,6 +30,7 @@ function load(file) {
   const module = { exports: {} };
   vm.runInThisContext(`(function(require,module,exports){${code}\n})`)(name => {
     if (name.endsWith('.css')) return {};
+    if (name.endsWith('/AuthContext')) return { useAuth: () => ({ user: { id: 1, role: 'admin' } }) };
     if (name.endsWith('/apiClient')) return { apiRequest: async (url, options = {}) => {
       calls.push({ url, options });
       if (fail) throw new Error('Inventory unavailable');

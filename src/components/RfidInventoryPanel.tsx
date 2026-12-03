@@ -1,3 +1,4 @@
+import RfidAuditPanel from './RfidAuditPanel';
 import React, { useEffect, useRef, useState } from 'react';
 import { Card, Badge, Table, SearchBar, StatCard, Input, Button, Modal } from './ui';
 import '../styles/rfid-inventory.css';
@@ -194,6 +195,7 @@ export default function RfidInventoryPanel() {
 
   return (
     <div className="rfid-inventory space-y-6">
+      <RfidAuditPanel/>
       <div className="rfid-section-heading"><div><p className="rfid-eyebrow">STICKER MANAGEMENT</p><h2>Inventory overview</h2></div><span className="rfid-total"><Package size={15}/>{s ? s.total + ' registered stickers' : 'Loading inventory…'}</span></div>
       <div className="rfid-summary grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <StatCard label="Available" value={s?.available ?? '—'} icon={<Package size={18} />} color="navy" sub="Ready for a new assignment" />
