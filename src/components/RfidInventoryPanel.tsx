@@ -10,8 +10,8 @@ import { Package, Link2, BadgeCheck, Ban, Clock, ScanLine, Copy, Check, Car, Arr
 
 // Admin RFID inventory. Stickers are read with the existing USB reader, which types
 // one 24-character EPC followed by Enter (the same frame the gate reader window
-// accepts, tools/rfid/scan-core.js). Assignment to new eligible registrations is
-// automatic on the backend; physical issuance is confirmed here by Admin.
+// accepts, tools/rfid/scan-core.js). Stickers are never assigned automatically:
+// Admin assigns one by scanning it in RFID Credentials → Assign RFID.
 
 type InventoryStatus = 'available' | 'assigned' | 'issued' | 'lost' | 'damaged' | 'revoked';
 
@@ -42,7 +42,7 @@ interface InventoryItem {
   history: Assignment[];
 }
 
-interface PendingVehicle { vehicle_id: number; plate_number: string; owner_name: string; user_code: string; user_type: string; rfid_requested_at: string | null }
+interface PendingVehicle { vehicle_id: number; plate_number: string; owner_name: string; user_code: string; user_type: string; rfid_requested_at: string | null; registered_at?: string | null }
 interface InventoryResponse { data: InventoryItem[]; summary: Record<InventoryStatus | 'total' | 'pending_vehicles', number>; pending: PendingVehicle[]; meta?: ListMeta; pending_meta?: ListMeta }
 
 const STATUS: Record<InventoryStatus, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'default' }> = {
@@ -178,7 +178,8 @@ export default function RfidInventoryPanel() {
     if (busy || loading) return;
     const linked = item.current?.plate_number;
     if (!window.confirm(`Mark sticker ${item.tag_uid} as ${status}? Future scans of it will be denied.${linked ? ` Its assignment to ${linked} ends; the history is kept.` : ''}`)) return;
-    const replace = !!linked && window.confirm(`Give ${linked} a replacement sticker from the inventory? Choose Cancel if the vehicle should not receive a new sticker.`);
+    // No automatic replacement: the vehicle becomes Not Assigned until Admin scans a new sticker.
+    const replace = false;
     setBusy(true); setError(''); setMessage('');
     try {
       const r = await apiRequest<{ message: string }>(`/api/rfid/inventory/${item.rfid_id}/retire`, { method: 'POST', body: { status, replace, expected_assignment_id: item.current?.assignment_id ?? null } });
@@ -205,7 +206,7 @@ export default function RfidInventoryPanel() {
 
       <Card className="rfid-register p-5 sm:p-6 space-y-4">
         <div className="rfid-register-heading"><span className="rfid-scanner-icon"><ScanLine size={23}/></span><div><h3>Register a physical sticker</h3><p>Read one sticker, review its UID, then register it in PASS.</p></div><span className={'rfid-reader-state ' + (listening && !manual ? 'is-listening' : '')} role="status"><span/>{manual ? 'Manual entry' : listening ? 'Reader field active' : 'Ready to scan'}</span></div>
-        <div className="rfid-workflow" aria-label="Sticker workflow"><span><b>1</b> Register sticker</span><ArrowRight size={14}/><span><b>2</b> Auto-assign vehicle</span><ArrowRight size={14}/><span><b>3</b> Confirm hand-over</span></div>
+        <div className="rfid-workflow" aria-label="Sticker workflow"><span><b>1</b> Register sticker</span><ArrowRight size={14}/><span><b>2</b> Assign by scan (RFID Credentials)</span><ArrowRight size={14}/><span><b>3</b> Confirm hand-over</span></div>
         {!manual && <div className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
@@ -235,11 +236,11 @@ export default function RfidInventoryPanel() {
       </Card>
 
       {!!data?.summary.pending_vehicles && <Card className="p-5 space-y-3">
-        <div><h3 className="font-semibold text-[#080677]">Pending RFID Assignment</h3><p className="mt-1 text-sm text-slate-600">Approved new registrations with no sticker available. The next registered sticker goes to the earliest one automatically.</p></div>
+        <div><h3 className="font-semibold text-[#080677]">RFID Status: Not Assigned</h3><p className="mt-1 text-sm text-slate-600">Approved registrations without a sticker. Assign one in RFID Credentials by scanning the physical sticker when the owner visits the PASS Admin office.</p></div>
         <Table columns={[
           { key: 'plate', label: 'Vehicle', render: (v: PendingVehicle) => <span className="font-mono font-bold text-[#080677]">{v.plate_number}</span> },
           { key: 'owner', label: 'Owner', render: (v: PendingVehicle) => <span className="text-sm">{v.owner_name || v.user_code} <span className="text-xs text-slate-400">· {v.user_type}</span></span> },
-          { key: 'since', label: 'Registered', render: (v: PendingVehicle) => <span className="text-xs text-slate-500">{formatCampusDateTime(v.rfid_requested_at)}</span> },
+          { key: 'since', label: 'Registered', render: (v: PendingVehicle) => <span className="text-xs text-slate-500">{formatCampusDateTime(v.registered_at ?? v.rfid_requested_at)}</span> },
         ]} data={data.pending} />
         <ListPager meta={listMeta(data.pending_meta, data.pending.length)} busy={busy || loading} onChange={setPendingPage} label="waiting vehicles"/>
       </Card>}

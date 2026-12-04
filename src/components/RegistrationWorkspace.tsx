@@ -4,6 +4,8 @@ import { apiBlob, apiRequest, getToken } from "../lib/apiClient"
 import { useTopicVersion } from "../lib/liveSync"
 import FileUpload, { IMAGE_ACCEPT } from "./FileUpload"
 import RegistrationVehicleForm from "./RegistrationVehicleForm"
+import LicenseDocumentUpdate from "./LicenseDocumentUpdate"
+import VehicleDocumentUpdate from "./VehicleDocumentUpdate"
 
 export type Application = {
   id: number
@@ -186,7 +188,7 @@ function Correction({
   return (
     <div className="space-y-3 rounded-xl border p-4">
       <h4 className="font-semibold">
-        {SECTION_LABELS[section]} correction / renewal
+        {SECTION_LABELS[section]} correction
       </h4>
       {Object.entries(fields).map(([key, value]) => (
         <label key={key} className="block text-sm">
@@ -334,28 +336,9 @@ export default function RegistrationWorkspace() {
     setReason("")
     setError("")
   }
-  const [renewalSections, setRenewalSections] = useState<string[]>([])
-  const renewalLock = useRef(false)
+  const [updating, setUpdating] = useState<"" | "license" | "vehicle">("")
+  const [updateMessage, setUpdateMessage] = useState("")
   const decisionLock = useRef(false)
-  const toggleRenewal = (section: string) => setRenewalSections(p => p.includes(section) ? p.filter(s => s !== section) : [...p, section])
-  const startRenewal = async () => {
-    if (!rows[0] || busy || renewalLock.current || !renewalSections.length) return
-    renewalLock.current = true
-    setBusy(true)
-    setError("")
-    const currentScope = scope
-    try {
-      await apiRequest("/api/registration/application/start-renewal", {method: "POST", body: {revision: rows[0].revision, sections: renewalSections}})
-      if (latest.current !== currentScope) return
-      setRenewalSections([])
-      await load()
-    } catch (e) {
-      if (latest.current === currentScope) setError(e instanceof Error ? e.message : "Could not start renewal.")
-    } finally {
-      renewalLock.current = false
-      if (latest.current === currentScope) setBusy(false)
-    }
-  }
   const decide = async (decision: string) => {
     if (!selected || busy || decisionLock.current) return
     decisionLock.current = true
@@ -395,7 +378,7 @@ export default function RegistrationWorkspace() {
           <h2 className="text-lg font-bold text-blue-950">
             {admin
               ? "Consolidated registration review"
-              : "My registration and renewals"}
+              : "My registration and documents"}
           </h2>
           <p className="text-sm text-slate-500">
             One application · specific corrections · shared web and mobile
@@ -522,9 +505,14 @@ export default function RegistrationWorkspace() {
           ))}
           {own.status === "approved" && (
             <div className="space-y-3">
-              <p className="text-sm">Select all documents to renew together. Starting renewal pauses entry until approval.</p>
-              <div className="flex flex-wrap gap-3">{[["license", "License"], ["vehicle", "OR/CR"]].map(([section, label]) => <button key={section} disabled={busy} aria-pressed={renewalSections.includes(section)} onClick={() => toggleRenewal(section)} className="rounded-lg border p-3 text-sm">{renewalSections.includes(section) ? "Included" : "Include"}: {label}</button>)}
-              <button disabled={busy || !renewalSections.length} onClick={() => void startRenewal()} className="rounded-lg bg-blue-900 p-3 text-sm text-white disabled:opacity-50">Start renewal package</button></div>
+              <p className="text-sm">Renewed your driver&apos;s license or vehicle registration? Upload the updated document. It is checked automatically and replaces the current one when every check passes; your account, vehicle and RFID sticker stay the same.</p>
+              {updateMessage && <p role="status" className="text-sm text-green-700">{updateMessage}</p>}
+              {!updating && <div className="flex flex-wrap gap-3">
+                <button onClick={() => { setUpdateMessage(""); setUpdating("license") }} className="rounded-lg border p-3 text-sm">Upload updated driver&apos;s license</button>
+                <button onClick={() => { setUpdateMessage(""); setUpdating("vehicle") }} className="rounded-lg border p-3 text-sm">Upload updated OR/CR</button>
+              </div>}
+              {updating === "license" && <LicenseDocumentUpdate onClose={() => setUpdating("")} onSaved={message => { setUpdating(""); setUpdateMessage(message); void load() }}/>}
+              {updating === "vehicle" && <VehicleDocumentUpdate id={String(own.vehicle.id)} plate={own.vehicle.plate_number} onClose={() => setUpdating("")} onSaved={message => { setUpdating(""); setUpdateMessage(message); void load() }}/>}
             </div>
           )}
           {editing && (

@@ -13,7 +13,7 @@ type VehicleDocument = { status: 'read' | 'retake' | 'wrong_document' | 'unavail
 type Vehicle = { documents: Partial<Record<'or' | 'cr', VehicleDocument>>; summary: Record<string, string | number | null>; checks: Record<string, CheckResult>; problems: string[]; ready: boolean };
 type Status = { email: string; email_verified: boolean; completed: boolean; expires_at: string; identity: Identity | null; license_revision?: string; license_processing: boolean; license: License | null; vehicle: Vehicle | null };
 type Session = { id: string; key: string };
-type Result = { status: string; rfid_status: 'ready_for_collection' | 'awaiting_stock'; rfid_message: string };
+type Result = { status: string; rfid_status: 'not_assigned' | 'assigned'; rfid_message: string };
 const DRAFT_KEY = 'pass-registration-draft-v4';
 const USER_TYPES: Record<SchoolRecord['user_type'], string> = { college_student: 'College student', shs_student: 'Senior High School student', employee: 'Employee' };
 const IDENTIFIER: Record<SchoolRecord['user_type'], [string, string]> = { college_student: ['student_number', 'Student number'], shs_student: ['lrn', 'Learner Reference Number (LRN)'], employee: ['employee_number', 'Employee number'] };
@@ -181,8 +181,8 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
   if (restoringDraft) return <p role="status" className="text-sm">Checking saved registration…</p>;
   if (restoreError) return <div className="space-y-4"><p role="alert" className="text-sm text-red-700">{restoreError}</p><button type="button" onClick={() => setResumeAttempt(v => v + 1)} className="rounded-xl bg-blue-800 p-3 text-white">Retry saved registration</button><button type="button" onClick={() => { try { window.sessionStorage.removeItem(DRAFT_KEY); } catch {} setRestoreError(''); }} className="ml-3 rounded-xl border p-3">Start a new draft</button></div>;
   if (done || status?.completed) return <div className="space-y-4 text-center"><ShieldCheck className="mx-auto text-emerald-600" size={44} /><h2 className="text-xl font-semibold text-slate-900">Registration Successful</h2>
-    {result && <p className={`mx-auto inline-block rounded-full px-3 py-1 text-sm font-semibold ${result.rfid_status === 'ready_for_collection' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>{result.rfid_status === 'ready_for_collection' ? 'Ready for RFID Collection' : 'Awaiting RFID Stock'}</p>}
-    <p className="text-sm text-slate-600">{result?.rfid_message ?? 'Your PASS account is active. Sign in to see your vehicle and RFID status.'}</p>
+    <p className="text-sm text-slate-600">{result?.rfid_message ?? 'Your RFID sticker has not yet been assigned. Please visit the PASS Admin office to claim your RFID sticker.'}</p>
+    <p className="mx-auto inline-block rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-900">RFID Status: {result?.rfid_status === 'assigned' ? 'Assigned' : 'Not Assigned'}</p>
     <button type="button" className="w-full rounded-xl bg-blue-700 p-3 text-white" onClick={onBackToLogin}>Go to sign in</button></div>;
   return <div className="space-y-5">
     <ol className="grid grid-cols-3 gap-2" aria-label="Registration progress">{REGISTRATION_STEPS.map((label, i) => <li key={label} aria-current={step === i ? 'step' : undefined} className={`text-xs ${i === step ? 'text-blue-800 font-semibold' : 'text-slate-500'}`}><span className={`mb-2 flex h-7 w-7 items-center justify-center rounded-full ${i <= step ? 'bg-blue-700 text-white' : 'bg-slate-100'}`}>{i < step ? <Check size={14} /> : i + 1}</span>{label}</li>)}</ol>
@@ -241,7 +241,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
       <label className="block text-sm font-medium">Confirm password<input className={`${input} mt-1`} type="password" autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} required disabled={busy} /></label>
       <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" checked={confirmDocuments} required onChange={e => setConfirmDocuments(e.target.checked)} disabled={busy} className="mt-1" />I confirm the driver’s license, OR and CR I uploaded are genuine and current, and that I am the license holder.</label>
       <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" checked={agree} required onChange={e => setAgree(e.target.checked)} disabled={busy} className="mt-1" />I agree to the PASS privacy notice and campus parking policy, and to the use of my school record and these documents for registration and parking access checks.</label>
-      <p className="text-xs text-slate-500">Every check is repeated when you submit. If all pass, your account is activated immediately and an RFID sticker is assigned when one is available.</p>
+      <p className="text-xs text-slate-500">Every check is repeated when you submit. If all pass, your account is activated immediately. Claim your RFID sticker afterwards at the PASS Admin office.</p>
       <button disabled={busy || !agree || !confirmDocuments || password.length < 8 || confirmation !== password} className="w-full rounded-xl bg-blue-700 p-3 text-white disabled:opacity-40">{busy ? 'Submitting registration…' : 'Submit Registration'}</button>
       <button type="button" className="text-sm text-blue-700" onClick={() => setStep(1)} disabled={busy}>Back</button></form>}
     {session && <button type="button" onClick={restart} disabled={busy || !!status?.license_processing} className="flex items-center gap-2 text-xs text-slate-600 disabled:opacity-50"><RefreshCw size={14} />Use a different email / restart</button>}

@@ -1,8 +1,8 @@
 import { useTopicVersion } from '../../lib/liveSync';
-import { formatCampusDate } from '../../lib/datetime';
+import { formatCampusDate, formatCampusDateTime } from '../../lib/datetime';
 import { jsonFetch, jsonRequest } from '../../lib/http';
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
-import VehicleRegistrationRenewal from '../../components/VehicleRegistrationRenewal';
+import VehicleDocumentUpdate from '../../components/VehicleDocumentUpdate';
 import RegistrationWorkspace from '../../components/RegistrationWorkspace';
 import React, { useEffect, useMemo, useState } from 'react';
 import ListPager from '../../components/ListPager';
@@ -146,8 +146,9 @@ interface VehicleRow {
   type: string;
   color: string;
   rfid: string | null;
-  /** issued | assigned (collect from Admin) | pending_assignment (no sticker available yet) */
-  rfidStatus?: 'issued' | 'assigned' | 'pending_assignment' | null;
+  /** issued | assigned (legacy: collect from Admin) | not_assigned (visit the PASS Admin office) */
+  rfidStatus?: 'issued' | 'assigned' | 'not_assigned' | null;
+  rfidAssignedAt?: string | null;
   status: string;
   registrationStatus?: string;
   authorizationStatus?: string | null;
@@ -166,7 +167,7 @@ interface VehiclesApiResponse {
 function rfidLabel(vehicle: VehicleRow): string {
   if (vehicle.rfid && vehicle.rfidStatus === 'assigned') return `${vehicle.rfid} · collect your sticker from the PASS Admin office`;
   if (vehicle.rfid) return vehicle.rfid;
-  return vehicle.rfidStatus === 'pending_assignment' ? 'Pending RFID Assignment' : 'Not assigned';
+  return 'Not Assigned';
 }
 
 async function fetchVehicles(path: string, signal: AbortSignal): Promise<VehiclesApiResponse> {
@@ -443,7 +444,7 @@ export default function VehicleManagement() {
     }
   }
   function correctionAction(vehicle: VehicleRow) {
-    if(isRegularUser && !vehicle.consolidatedApplicationId && (vehicle.authorizationStatus||vehicle.status)==='approved') return <Button disabled={!!vehicle.switchLocked} onClick={()=>setRenewingVehicle(vehicle)}>Renew OR/CR</Button>;
+    if(isRegularUser && (vehicle.authorizationStatus||vehicle.status)==='approved') return <Button onClick={()=>setRenewingVehicle(vehicle)}>Upload updated OR/CR</Button>;
     if (vehicle.consolidatedApplicationId || !isRegularUser || !['pending', 'rejected'].includes(vehicle.authorizationStatus || vehicle.status)) return null;
     const check = vehicle.documentCheck;
     return <div className="space-y-2">
@@ -606,7 +607,7 @@ export default function VehicleManagement() {
       <Badge variant={vehicle.selectedForUse ? 'success' : 'default'}>{vehicle.selectedForUse ? 'Selected for use' : 'Inactive for entry'}</Badge>
       {!vehicle.selectedForUse && <div><Button className="w-full min-h-12 text-base" disabled={!!switchingVehicle || vehicle.switchLocked || !vehicle.rfid || vehicle.status !== 'approved' || vehicle.registrationStatus !== 'registered'} onClick={() => selectVehicleForUse(vehicle)}>{switchingVehicle === vehicle.id ? 'Switching…' : 'Use this vehicle'}</Button></div>}
       {vehicle.switchLocked && <p className="text-xs text-amber-700">Exit first to switch vehicles.</p>}
-      {!vehicle.rfid && <p className="text-xs text-slate-400">{vehicle.rfidStatus === 'pending_assignment' ? 'Pending RFID Assignment: a sticker is assigned automatically when one is available.' : 'Active RFID assignment required.'}</p>}
+      {!vehicle.rfid && <p className="text-xs text-slate-400">RFID Status: Not Assigned. Visit the PASS Admin office to claim your RFID sticker.</p>}
       {vehicle.rfid && vehicle.rfidStatus === 'assigned' && <p className="text-xs text-amber-700">Collect your RFID sticker from the PASS Admin office. It works at the gate after Admin confirms the hand-over.</p>}
     </div>;
   }
@@ -663,7 +664,7 @@ export default function VehicleManagement() {
   return (
     <div className="animate-fadein">
       {user?.hasUnifiedRegistration && <RegistrationWorkspace/>}
-      {renewingVehicle && <VehicleRegistrationRenewal id={renewingVehicle.id} plate={renewingVehicle.plate} onClose={()=>setRenewingVehicle(null)} onSaved={()=>{setRenewingVehicle(null);setVehicleReloadKey(k=>k+1);setMyReloadKey(k=>k+1);}}/>}
+      {renewingVehicle && <VehicleDocumentUpdate id={renewingVehicle.id} plate={renewingVehicle.plate} onClose={()=>setRenewingVehicle(null)} onSaved={message=>{setRenewingVehicle(null);showToast(message);setVehicleReloadKey(k=>k+1);setMyReloadKey(k=>k+1);}}/>}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <PageHeader backToDashboard
         title={tab === 'My Vehicles' ? 'My Vehicle' : tab === 'Authorization' ? 'Vehicle Authorization' : tab}
@@ -720,7 +721,7 @@ export default function VehicleManagement() {
                 {!vehicle.selectedForUse && <Button className="w-full min-h-12 text-base" disabled={!!switchingVehicle || vehicle.switchLocked || !vehicle.rfid || vehicle.status !== 'approved' || vehicle.registrationStatus !== 'registered'} onClick={() => selectVehicleForUse(vehicle)}>{switchingVehicle === vehicle.id ? 'Switching…' : 'Use this vehicle'}</Button>}
                 {vehicle.selectedForUse && <p className="text-xs leading-relaxed text-slate-500">This is your selected vehicle for entry. Normal RFID, license and authorization checks still apply.</p>}
                 {vehicle.switchLocked && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">A vehicle is still inside. Record its exit, then refresh to switch vehicles.</p>}
-                {!vehicle.rfid && <p className="text-xs text-slate-500">{vehicle.rfidStatus === 'pending_assignment' ? 'Pending RFID Assignment: a sticker is assigned automatically when one is available.' : 'Staff must assign an active RFID before you can select this vehicle.'}</p>}
+                {!vehicle.rfid && <p className="text-xs text-slate-500">RFID Status: Not Assigned. Visit the PASS Admin office to claim your RFID sticker before you can select this vehicle.</p>}
                 {correctionAction(vehicle)}
                 <Button className="w-full" variant="outline" onClick={() => setSelected(vehicle)}>View vehicle details</Button>
               </div>
@@ -731,7 +732,7 @@ export default function VehicleManagement() {
               { key: 'vehicle', label: 'Vehicle', render: v => `${v.year} ${v.make} ${v.model}` },
               { key: 'type', label: 'Type' },
               { key: 'color', label: 'Color' },
-              { key: 'rfid', label: 'RFID', render: v => v.rfid ? <span className="text-xs font-mono text-slate-500">{v.rfid}{v.rfidStatus === 'assigned' ? ' · not issued' : ''}</span> : <span className="text-xs text-slate-300">{v.rfidStatus === 'pending_assignment' ? 'Pending RFID Assignment' : 'Unassigned'}</span> },
+              { key: 'rfid', label: 'RFID', render: v => v.rfid ? <span className="text-xs font-mono text-slate-500">{v.rfid}{v.rfidStatus === 'assigned' ? ' · not issued' : ''}</span> : <span className="text-xs text-slate-300">Not Assigned</span> },
               { key: 'status', label: 'Authorization', render: v => <Badge variant={statusBadge(v.status)}>{v.status}</Badge> },
               ...(isRegularUser ? [{ key: 'entry_selection', label: 'Entry selection', render: (v: VehicleRow) => vehicleUseControl(v) }] : []),
               { key: 'actions', label: 'Actions', render: v => <Button size="sm" variant="ghost" onClick={() => setSelected(v)}>View</Button> },
@@ -747,15 +748,16 @@ export default function VehicleManagement() {
         <Card className="p-5 sm:p-6 space-y-4">
           <div>
             <h3 className="font-semibold text-[#080677]">RFID Assignment</h3>
-            <p className="text-sm text-slate-500 mt-1">When a new vehicle registration is approved, PASS assigns an RFID sticker to it automatically if one is available; otherwise it shows Pending RFID Assignment. Collect the physical sticker from the PASS Admin office: it works at the gate after Admin confirms the hand-over.</p>
+            <p className="text-sm text-slate-500 mt-1">RFID stickers are not assigned automatically. Visit the PASS Admin office with your vehicle: Admin scans a sticker and assigns it to your registered vehicle. Until then your RFID Status is Not Assigned.</p>
           </div>
           {loadingVehicles && <p role="status" className="text-sm text-slate-500">Loading assigned tags…</p>}
           {vehicleError && <p role="alert" className="text-sm text-red-700">{vehicleError}</p>}
           {!loadingVehicles && !vehicleError && <Table columns={[
             { key: 'plate', label: 'Vehicle Plate' },
             { key: 'status', label: 'Authorization', render: (vehicle: VehicleRow) => <Badge variant={statusBadge(vehicle.status)}>{vehicle.status}</Badge> },
-            { key: 'rfid', label: 'RFID Tag', render: (vehicle: VehicleRow) => <span className="font-mono text-xs break-all">{vehicle.rfid || (vehicle.rfidStatus === 'pending_assignment' ? 'Pending RFID Assignment' : 'Not assigned')}</span> },
-            { key: 'rfidStatus', label: 'Sticker', render: (vehicle: VehicleRow) => vehicle.rfidStatus === 'issued' ? <Badge variant="success">Issued</Badge> : vehicle.rfidStatus === 'assigned' ? <Badge variant="warning">Assigned · collect from Admin</Badge> : vehicle.rfidStatus === 'pending_assignment' ? <Badge variant="info">Pending RFID Assignment</Badge> : <span className="text-xs text-slate-300">—</span> },
+            { key: 'rfid', label: 'RFID Tag', render: (vehicle: VehicleRow) => <span className="font-mono text-xs break-all">{vehicle.rfid || 'Not Assigned'}</span> },
+            { key: 'rfidStatus', label: 'Sticker', render: (vehicle: VehicleRow) => vehicle.rfidStatus === 'issued' ? <Badge variant="success">Issued</Badge> : vehicle.rfidStatus === 'assigned' ? <Badge variant="warning">Assigned · collect from Admin</Badge> : <Badge variant="warning">Not Assigned</Badge> },
+            { key: 'rfidAssignedAt', label: 'Assigned', render: (vehicle: VehicleRow) => vehicle.rfid && vehicle.rfidAssignedAt ? <span className="text-xs text-slate-500">{formatCampusDateTime(vehicle.rfidAssignedAt)}</span> : <span className="text-xs text-slate-300">—</span> },
           ]} data={roleScopedVehicles} />}
           <ListPager meta={vehicleMeta} busy={loadingVehicles} onChange={setVehiclePage} label="assigned vehicles"/>
           <p className="text-xs text-slate-500">A tag assignment does not record an entry. Choose your vehicle under My Vehicles before using it at the gate.</p>

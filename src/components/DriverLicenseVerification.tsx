@@ -5,6 +5,7 @@ import { IdCard, Clock, CheckCircle, AlertTriangle, Send, Loader2, ShieldCheck, 
 import FileUpload, { IMAGE_ACCEPT } from './FileUpload';
 import DocumentAutofill, { type FieldFlag } from './DocumentAutofill';
 import { fitPhotoForUpload } from '../lib/imagePrep';
+import LicenseDocumentUpdate from './LicenseDocumentUpdate';
 import { LICENSE_STATUS_LABEL, useLicense } from '../context/LicenseContext';
 import { campusDateKey, formatCampusDateTime } from '../lib/datetime';
 
@@ -29,7 +30,8 @@ export default function DriverLicenseVerification(props: { variant?: 'web' | 'mo
 }
 
 function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { variant?: 'web' | 'mobile'; owner?: string; signup?: boolean }) {
-  const { status, license, loading, error: loadError, submit, retry } = useLicense();
+  const { status, license, loading, error: loadError, submit, retry, refresh } = useLicense();
+  const [updating, setUpdating] = useState(false), [updateMessage, setUpdateMessage] = useState('');
   const m = variant === 'mobile';
   const [editing, setEditing] = useState(false);
   const [licenseNo, setLicenseNo] = useState('');
@@ -69,8 +71,9 @@ function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { 
     : flags[apiField] === 'low_confidence' ? 'Check this value against your license.' : '';
   useEffect(() => { if (!cooldown) return; const timer = window.setTimeout(() => setCooldown(v => Math.max(0, v - 1)), 1000); return () => window.clearTimeout(timer); }, [cooldown]);
 
+  // A verified license is replaced through the automatic update (LicenseDocumentUpdate), not a staff-reviewed resubmission.
   const renewalAvailable = status === 'verified' && license?.can_resubmit === true;
-  const canSubmit = !loading && (signup ? status === 'needs_correction' || renewalAvailable : status !== 'processing' && (status !== 'verified' || renewalAvailable));
+  const canSubmit = !loading && (signup ? status === 'needs_correction' : status !== 'processing' && status !== 'verified');
   const showForm = canSubmit && (status === 'not_submitted' || status === 'needs_correction' || (signup && renewalAvailable) || editing);
 
   const handleSubmit = async () => {
@@ -132,8 +135,8 @@ function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { 
         <div className="flex items-start gap-3">
           <span className="shrink-0 mt-0.5">{tone.icon}</span>
           <div className="min-w-0">
-            <p className={`font-bold ${tone.text}`}>{renewalAvailable ? 'License renewal needed' : status === 'verified' && license?.verification_source === 'automatic' ? 'Approved automatically' : LICENSE_STATUS_LABEL[status]}</p>
-            <p className={`text-sm mt-0.5 ${tone.text}`}>{renewalAvailable ? 'Your previous license has expired. Submit your renewed license for a new document check.' : tone.msg}</p>
+            <p className={`font-bold ${tone.text}`}>{renewalAvailable ? 'Driver’s license expired' : status === 'verified' && license?.verification_source === 'automatic' ? 'Approved automatically' : LICENSE_STATUS_LABEL[status]}</p>
+            <p className={`text-sm mt-0.5 ${tone.text}`}>{renewalAvailable ? 'Your driver’s license has expired. Campus entry is restricted until you upload your renewed license; exit is always allowed.' : tone.msg}</p>
             {status === 'needs_correction' && license?.verification_reason && (
               <ul className="mt-2 space-y-1 list-disc pl-5 text-sm text-red-800">
                 {license.verification_reason.split('\n').filter(Boolean).map(reason => <li key={reason}>{reason}</li>)}
@@ -158,10 +161,18 @@ function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { 
         </div>}
         {!showForm && canSubmit && (
           <button type="button" onClick={() => setEditing(true)} className="mt-3 text-sm font-semibold text-[#2563EB] hover:underline">
-            {renewalAvailable ? 'Submit renewed license' : 'Submit a different license'}
+            Submit a different license
           </button>
         )}
+        {status === 'verified' && !signup && !updating && (
+          <button type="button" onClick={() => { setUpdateMessage(''); setUpdating(true); }} className="mt-3 text-sm font-semibold text-[#2563EB] hover:underline">
+            Upload updated driver’s license
+          </button>
+        )}
+        {updateMessage && <p role="status" className="mt-2 text-sm text-green-700">{updateMessage}</p>}
       </div>
+
+      {updating && <LicenseDocumentUpdate onClose={() => setUpdating(false)} onSaved={message => { setUpdating(false); setUpdateMessage(message); void refresh(); }}/>}
 
       {showForm && (
         <div className={`${m ? '' : 'bg-white border border-slate-100 rounded-2xl p-5'} space-y-4`}>
