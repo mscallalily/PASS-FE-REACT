@@ -35,11 +35,11 @@ class MapBoundary extends Component<{
 }
 
 type Renderer = typeof import('./ParkingLot3D')['default'];
-type Props = ParkingLot3DProps & { onUsePlan: () => void };
+type Props = ParkingLot3DProps & { onUsePlan: () => void; showDesignDetails?: boolean };
 type LoadState = 'pending' | 'slow' | 'ready' | 'unavailable' | 'failed';
 
 /** Keep the SVG map and its slot actions usable while optional 3D code loads. */
-export default function ParkingMapView({ onUsePlan, ...props }: Props) {
+export default function ParkingMapView({ onUsePlan, showDesignDetails = true, ...props }: Props) {
   const [Renderer, setRenderer] = useState<Renderer | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('pending');
   const [attempt, setAttempt] = useState(0);
@@ -75,17 +75,19 @@ export default function ParkingMapView({ onUsePlan, ...props }: Props) {
   const failed = loadState === 'failed' || loadState === 'unavailable';
 
   return <div className="space-y-3 min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs font-medium text-slate-500">Proposed campus parking layout</p>
-      <button type="button" aria-pressed={showMeasurements} onClick={() => setShowMeasurements(value => !value)}
-        className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold inline-flex items-center gap-2 ${showMeasurements ? 'border-[#080677] bg-blue-50 text-[#080677]' : 'border-slate-200 text-slate-600 hover:bg-blue-50'}`}>
-        <Ruler size={16} />{showMeasurements ? 'Hide measurements' : 'Show measurements'}
-      </button>
-    </div>
-    {inventory && <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
-      <strong>Parking layout:</strong> {inventory.car_drawn} full-size proposed car bays. The {inventory.car_configured}-car inventory target is retained; {inventory.car_configured - inventory.car_drawn} positions still need a measured layout. Use Show measurements to see each bay’s width × length. Campus confirmation is pending.
-    </div>}
-    {showMeasurements && <p className="text-xs text-blue-800">Each proposed bay shows W (width) and L (length), in metres. Zoom in or open a slot for its size. Boundary angles and vehicle manoeuvres still require campus confirmation.</p>}
+    {showDesignDetails && <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-slate-500">Proposed campus parking layout</p>
+        <button type="button" aria-pressed={showMeasurements} onClick={() => setShowMeasurements(value => !value)}
+          className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold inline-flex items-center gap-2 ${showMeasurements ? 'border-[#080677] bg-blue-50 text-[#080677]' : 'border-slate-200 text-slate-600 hover:bg-blue-50'}`}>
+          <Ruler size={16} />{showMeasurements ? 'Hide measurements' : 'Show measurements'}
+        </button>
+      </div>
+      {inventory && <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+        <strong>Parking layout:</strong> {inventory.car_drawn} full-size proposed car bays. The {inventory.car_configured}-car inventory target is retained; {inventory.car_configured - inventory.car_drawn} positions still need a measured layout. Use Show measurements to see each bay’s width × length. Campus confirmation is pending.
+      </div>}
+      {showMeasurements && <p className="text-xs text-blue-800">Each proposed bay shows W (width) and L (length), in metres. Zoom in or open a slot for its size. Boundary angles and vehicle manoeuvres still require campus confirmation.</p>}
+    </>}
     {is3D && loadState !== 'ready' && <div role={failed ? 'alert' : 'status'} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 space-y-2">
       <p>{loadState === 'unavailable' ? '3D is unavailable in this browser. The plan below remains usable.'
         : loadState === 'failed' ? 'The 3D view could not load or stopped rendering. The plan below remains usable.'
@@ -101,6 +103,6 @@ export default function ParkingMapView({ onUsePlan, ...props }: Props) {
         <Renderer {...props} data={data} showMeasurements={showMeasurements} onUnavailable={unavailable} />
       </MapBoundary>
       : plan}
-    <ParkingMeasurements geometry={data.geometry} slots={data.slots} />
+    {showDesignDetails && <ParkingMeasurements geometry={data.geometry} slots={data.slots} />}
   </div>;
 }

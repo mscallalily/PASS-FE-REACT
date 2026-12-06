@@ -1,19 +1,21 @@
 import { useTopicVersion } from '../../lib/liveSync';
-import { formatCampusDate, formatCampusDateTime } from '../../lib/datetime';
+import { campusDateKey, formatCampusDate, formatCampusDateTime } from '../../lib/datetime';
+import { useLiveSync } from '../../lib/liveSync';
 import { jsonFetch, jsonRequest } from '../../lib/http';
 import { PAGE_SECTIONS, selectedSection, sectionPath } from '../../lib/pageSections';
 import VehicleDocumentUpdate from '../../components/VehicleDocumentUpdate';
+import LicenseDocumentUpdate from '../../components/LicenseDocumentUpdate';
 import RegistrationWorkspace from '../../components/RegistrationWorkspace';
 import React, { useEffect, useMemo, useState } from 'react';
 import ListPager from '../../components/ListPager';
 import { listMeta, listPath, type ListMeta } from '../../lib/listPage';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { REGULAR_USER_ROLES, useAuth } from '../../context/AuthContext';
-import { PageHeader, Card, Badge, statusBadge, Button, Table, SearchBar, Select, Modal, Input,  Toast, EmptyState } from '../../components/ui';
+import { PageHeader, Card, Badge, statusBadge, Button, Table, SearchBar, Select, Modal, Input, Toast } from '../../components/ui';
 import { Car, Plus, AlertTriangle, RefreshCw } from 'lucide-react';
 import DriverLicenseVerification from '../../components/DriverLicenseVerification';
 import LicenseReviewQueue from '../../components/LicenseReviewQueue';
-import { useLicense, licenseOnFile as isLicenseOnFile } from '../../context/LicenseContext';
+import { useLicense, LICENSE_STATUS_LABEL } from '../../context/LicenseContext';
 import { ApiError, apiBlob } from '../../lib/apiClient';
 import FileUpload, { IMAGE_ACCEPT } from '../../components/FileUpload';
 import DocumentAutofill, { type DocumentStatus, type ExtractedFields, type FieldFlag } from '../../components/DocumentAutofill';
@@ -135,8 +137,8 @@ interface VehicleRow {
   hasOr?: boolean;
   hasCr?: boolean;
   documentCheck?: DocumentCheck | null;
-  selectedForUse?: boolean;
-  switchLocked?: boolean;
+  /** This vehicle has an active parking session. */
+  parkedNow?: boolean;
   id: string;
   plate: string;
   owner: string;
@@ -149,10 +151,25 @@ interface VehicleRow {
   /** issued | assigned (legacy: collect from Admin) | not_assigned (visit the PASS Admin office) */
   rfidStatus?: 'issued' | 'assigned' | 'not_assigned' | null;
   rfidAssignedAt?: string | null;
+  /** The credential's actual state (backend): not_assigned | active | inactive | suspended | revoked. */
+  rfidState?: RfidState;
+  /** UID of the vehicle's current assignment, also when it is inactive or suspended. */
+  rfidUid?: string | null;
   status: string;
   registrationStatus?: string;
   authorizationStatus?: string | null;
   validity?: string | null;
+}
+
+type RfidState = 'not_assigned' | 'active' | 'inactive' | 'suspended' | 'revoked';
+const RFID_STATE: Record<RfidState, [string, 'success' | 'warning' | 'danger' | 'default']> = {
+  not_assigned: ['Not Assigned', 'warning'], active: ['Active', 'success'], inactive: ['Inactive', 'default'],
+  suspended: ['Suspended', 'danger'], revoked: ['Revoked', 'danger'],
+};
+
+/** True when a date (YYYY-MM-DD...) is before today on campus. */
+function isPast(value: string | null | undefined) {
+  return !!value && value.slice(0, 10) < campusDateKey();
 }
 
 interface VehiclesApiResponse {
@@ -306,26 +323,28 @@ export default function VehicleManagement() {
   const { pathname } = useLocation();
   const vehicleVersion = useTopicVersion(['vehicles']);
   const license = useLicense();
-  const licenseOnFile = isLicenseOnFile(license.status);
+  const licenseVerified = license.status === 'verified';
+  const { refreshNow } = useLiveSync();
+  const [params, setParams] = useSearchParams();
   const isRegularUser = REGULAR_USER_ROLES.includes(user?.role ?? null);
   const navigate = useNavigate();
-  const sections = isRegularUser ? PAGE_SECTIONS.vehicleUser : PAGE_SECTIONS.vehicleStaff;
+  const sections = PAGE_SECTIONS.vehicleUser;
   const tab = selectedSection(sections, pathname);
   const setTab = (label: string) => navigate(sectionPath(sections, label));
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [vehiclePage, setVehiclePage] = useState(1), [vehicleMeta, setVehicleMeta] = useState<ListMeta | null>(null);
-  const [selectedPlate, setSelectedPlate] = useState('');
   const [authPage, setAuthPage] = useState(1), [authMeta, setAuthMeta] = useState<ListMeta | null>(null);
-  const [myPage, setMyPage] = useState(1), [myMeta, setMyMeta] = useState<ListMeta | null>(null);
   const [selected, setSelected] = useState<any>(null);
   const [showRegister, setShowRegister] = useState(false);
   const [correctingVehicle, setCorrectingVehicle] = useState<VehicleRow | null>(null);
   const [crReview, setCrReview] = useState<VehicleAuthorizationRow | null>(null);
   const [crPreview, setCrPreview] = useState<{ vehicleId: number; plate: string } | null>(null);
   const [photoVehicleId, setPhotoVehicleId] = useState<number | null>(null);
-  const [renewingVehicle,setRenewingVehicle] = useState<VehicleRow|null>(null);
+  // Document update modals (My Vehicle): the OR/CR of one vehicle, or the driver's license.
+  const [renewingVehicle, setRenewingVehicle] = useState<VehicleRow | null>(null);
+  const [updatingLicense, setUpdatingLicense] = useState(false);
   const [registrationFrom, setRegistrationFrom] = useState(''), [registrationUntil, setRegistrationUntil] = useState('');
   const [orFile, setOrFile] = useState<File | null>(null);
   const [crFile, setCrFile] = useState<File | null>(null);
@@ -350,10 +369,6 @@ export default function VehicleManagement() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  const [myRows, setMyRows] = useState<VehicleRecord[]>([]);
-  const [myLoading, setMyLoading] = useState(false);
-  const [myError, setMyError] = useState('');
-  const [myReloadKey, setMyReloadKey] = useState(0);
 
   const showToast = (message: string, type: 'success' | 'error' = 'success', ms?: number) => {
     setToast({ message, type });
@@ -399,7 +414,6 @@ export default function VehicleManagement() {
     };
   }, [isRegularUser, tab, authSearch, authStatus, authReloadKey, vehicleVersion, authPage]);
   const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
-  const [switchingVehicle, setSwitchingVehicle] = useState<string | null>(null);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
   const [vehicleError, setVehicleError] = useState('');
   const [vehicleReloadKey, setVehicleReloadKey] = useState(0);
@@ -440,11 +454,11 @@ export default function VehicleManagement() {
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'The check could not be restarted.', 'error');
     } finally {
-      setRetryingId(null); setSelected(null); setVehicleReloadKey(k => k + 1); setMyReloadKey(k => k + 1);
+      setRetryingId(null); setSelected(null); setVehicleReloadKey(k => k + 1);
     }
   }
   function correctionAction(vehicle: VehicleRow) {
-    if(isRegularUser && (vehicle.authorizationStatus||vehicle.status)==='approved') return <Button onClick={()=>setRenewingVehicle(vehicle)}>Upload updated OR/CR</Button>;
+    if (isRegularUser && ['approved', 'expired'].includes(vehicle.authorizationStatus || vehicle.status)) return <Button className="w-full" variant="outline" onClick={() => setRenewingVehicle(vehicle)}>Update OR/CR</Button>;
     if (vehicle.consolidatedApplicationId || !isRegularUser || !['pending', 'rejected'].includes(vehicle.authorizationStatus || vehicle.status)) return null;
     const check = vehicle.documentCheck;
     return <div className="space-y-2">
@@ -455,7 +469,6 @@ export default function VehicleManagement() {
       {!check && vehicle.rejectionReason && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 break-words"><span className="font-semibold">Correction requested: </span>{vehicle.rejectionReason}</p>}
       {check?.status === 'unavailable' && <Button className="w-full min-h-12" variant="outline" disabled={!!retryingId} onClick={() => retryDocumentCheck(vehicle)}>{retryingId === vehicle.id ? 'Checking…' : 'Retry automatic check'}</Button>}
       {check?.status !== 'processing' && <Button className="w-full min-h-12" onClick={() => openRegistration(vehicle)}>{check?.status === 'retake_required' ? 'Retake or re-upload CR' : 'Correct & resubmit'}</Button>}
-      <p className="text-xs text-slate-500">Correct this record and upload the CR again. Admin will review the corrected details and documents before approval.</p>
     </div>;
   }
 
@@ -481,7 +494,7 @@ export default function VehicleManagement() {
       // Reached only after the server saved the registration and its documents.
       setOrFile(null); setCrFile(null); setCrReading(null); setDetailEdits({}); setCheckedDetails({});
       setShowRegister(false); setCorrectingVehicle(null); setSelected(null);
-      setAuthReloadKey(k => k + 1); setVehicleReloadKey(k => k + 1); setMyReloadKey(k => k + 1);
+      setAuthReloadKey(k => k + 1); setVehicleReloadKey(k => k + 1);
       showToast(data.message, 'success', 9000);
     } catch (error) {
       // The selected files and details stay in place so the owner can retry. When the CR
@@ -492,39 +505,6 @@ export default function VehicleManagement() {
   }
 
 
-  // Regular user "Authorization Status" tab: only the signed-in user's vehicles.
-  useEffect(() => {
-    if (!isRegularUser || tab !== 'Authorization Status') return;
-
-    let cancelled = false;
-    const controller = new AbortController();
-
-    const loadMyVehicles = async () => {
-      setMyLoading(true);
-      setMyError('');
-
-      try {
-        const data = await apiRequest<{ data: VehicleRecord[]; meta?: ListMeta }>(listPath('/api/vehicles/my-authorizations', myPage), { signal: controller.signal });
-        if (!cancelled) { const meta = listMeta(data.meta, data.data.length); setMyRows(data.data); setMyMeta(meta); if (myPage > meta.last_page) setMyPage(meta.last_page); }
-      } catch (err) {
-        if (!cancelled) setMyError(err instanceof Error ? err.message : 'Unable to load your vehicle authorizations.');
-      } finally {
-        if (!cancelled) setMyLoading(false);
-      }
-    };
-
-    loadMyVehicles();
-
-    // Pick up changes made by staff when the user returns to this window.
-    const onFocus = () => setMyReloadKey(k => k + 1);
-    window.addEventListener('focus', onFocus);
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [isRegularUser, tab, myReloadKey, vehicleVersion, myPage]);
 
   const openAction = (action: AuthAction) => {
     setPendingAction(action);
@@ -588,30 +568,6 @@ export default function VehicleManagement() {
 
 
 
-  async function selectVehicleForUse(vehicle: VehicleRow) {
-    if (switchingVehicle) return;
-    setSwitchingVehicle(vehicle.id); setVehicleError('');
-    try {
-      const result = await apiRequest<{ message: string }>(`/api/vehicles/${vehicle.id}/select-for-use`, { method: 'POST' });
-      showToast(result.message);
-      setSelected(null);
-      setVehicleReloadKey(key => key + 1);
-    } catch (error) {
-      setVehicleError(error instanceof Error ? error.message : 'Unable to switch vehicles.');
-      setVehicleReloadKey(key => key + 1);
-      showToast(error instanceof Error ? error.message : 'Unable to switch vehicles.');
-    } finally { setSwitchingVehicle(null); }
-  }
-  function vehicleUseControl(vehicle: VehicleRow) {
-    return <div className="space-y-2" onClick={event => event.stopPropagation()}>
-      <Badge variant={vehicle.selectedForUse ? 'success' : 'default'}>{vehicle.selectedForUse ? 'Selected for use' : 'Inactive for entry'}</Badge>
-      {!vehicle.selectedForUse && <div><Button className="w-full min-h-12 text-base" disabled={!!switchingVehicle || vehicle.switchLocked || !vehicle.rfid || vehicle.status !== 'approved' || vehicle.registrationStatus !== 'registered'} onClick={() => selectVehicleForUse(vehicle)}>{switchingVehicle === vehicle.id ? 'Switching…' : 'Use this vehicle'}</Button></div>}
-      {vehicle.switchLocked && <p className="text-xs text-amber-700">Exit first to switch vehicles.</p>}
-      {!vehicle.rfid && <p className="text-xs text-slate-400">RFID Status: Not Assigned. Visit the PASS Admin office to claim your RFID sticker.</p>}
-      {vehicle.rfid && vehicle.rfidStatus === 'assigned' && <p className="text-xs text-amber-700">Collect your RFID sticker from the PASS Admin office. It works at the gate after Admin confirms the hand-over.</p>}
-    </div>;
-  }
-
   useEffect(() => {
   let cancelled = false;
   const controller = new AbortController();
@@ -626,7 +582,7 @@ export default function VehicleManagement() {
 
       if (!cancelled) {
         const meta = listMeta(data.meta, data.vehicles!.length);
-        setVehicles(data.vehicles!); setVehicleMeta(meta); setSelectedPlate(data.selected_vehicle?.plate_number ?? data.vehicles!.find(v => v.selectedForUse)?.plate ?? '');
+        setVehicles(data.vehicles!); setVehicleMeta(meta);
         if (vehiclePage > meta.last_page) setVehiclePage(meta.last_page);
       }
     } catch (error) {
@@ -659,32 +615,105 @@ export default function VehicleManagement() {
     }
   }, [vehicles, selected?.id]);
 
-  const roleScopedVehicles = vehicles, filtered = vehicles;
+  useEffect(() => {
+    const update = params.get('update');
+    if (!isRegularUser || !update) return;
+    if (update === 'vehicle' && loadingVehicles) return; // wait for the vehicle list
+    if (update === 'license' && license.loading) return; // pick the right form once the license is known
+    if (update === 'license') setUpdatingLicense(true);
+    if (update === 'vehicle') {
+      const id = params.get('vehicle');
+      const vehicle = id ? vehicles.find(v => v.id === id) : vehicles.length === 1 ? vehicles[0] : undefined;
+      if (vehicle) setRenewingVehicle(vehicle);
+      else if (id) showToast('That vehicle is not in your list.', 'error');
+    }
+    setParams({}, { replace: true });
+  }, [params, isRegularUser, loadingVehicles, vehicles, license.loading]);
+
+  const documentSaved = (message: string) => {
+    setRenewingVehicle(null); setUpdatingLicense(false); showToast(message, 'success', 6000);
+    setVehicleReloadKey(k => k + 1); void license.refresh(); refreshNow();
+  };
+  const licenseExpiry = license.license?.expiry_date ?? null;
+
+  const filtered = vehicles;
 
   return (
     <div className="animate-fadein">
-      {user?.hasUnifiedRegistration && <RegistrationWorkspace/>}
-      {renewingVehicle && <VehicleDocumentUpdate id={renewingVehicle.id} plate={renewingVehicle.plate} onClose={()=>setRenewingVehicle(null)} onSaved={message=>{setRenewingVehicle(null);showToast(message);setVehicleReloadKey(k=>k+1);setMyReloadKey(k=>k+1);}}/>}
+      {renewingVehicle && <VehicleDocumentUpdate id={renewingVehicle.id} plate={renewingVehicle.plate} validUntil={renewingVehicle.validity} onClose={() => setRenewingVehicle(null)} onSaved={documentSaved} />}
+      {updatingLicense && (licenseVerified
+        ? <LicenseDocumentUpdate expiryDate={licenseExpiry} onClose={() => setUpdatingLicense(false)} onSaved={documentSaved} />
+        : <Modal open onClose={() => setUpdatingLicense(false)} title="Driver's License"><DriverLicenseVerification variant="web" owner={user?.name ?? 'User'} /></Modal>)}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <PageHeader backToDashboard
         title={tab === 'My Vehicles' ? 'My Vehicle' : tab === 'Authorization' ? 'Vehicle Authorization' : tab}
-        subtitle={isRegularUser ? 'Manage your vehicle, driver information, and authorization status' : 'Review campus vehicle records and authorization status'}
-        action={isRegularUser ? <Button onClick={() => openRegistration()}><Plus size={16} /> Register Vehicle</Button> : undefined}
+        subtitle={isRegularUser ? undefined : 'Review campus vehicle records and authorization status'}
       />
 
-
-
-      {tab === 'My Vehicles' && isRegularUser && !licenseOnFile && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <AlertTriangle size={18} className="text-amber-600 shrink-0" />
-          <p className="flex-1 min-w-[200px] text-sm text-amber-800">Submit your driver’s license before registering a vehicle.</p>
-          <Button size="sm" onClick={() => setTab('Driver & License')}>Submit License</Button>
+      {tab === 'My Vehicles' && isRegularUser && (
+        <div className="space-y-5">
+          <RegistrationWorkspace />
+          <Card className="p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs text-slate-400">Driver’s license</p>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {license.loading && license.status === 'not_submitted' ? 'Loading…'
+                    : licenseVerified ? (licenseExpiry ? `Expires ${formatDate(licenseExpiry)}` : 'Verified')
+                    : LICENSE_STATUS_LABEL[license.status]}
+                  {licenseVerified && isPast(licenseExpiry) && <span className="ml-2"><Badge variant="danger">Expired</Badge></span>}
+                </p>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => setUpdatingLicense(true)}>{licenseVerified ? 'Update Driver’s License' : 'Submit Driver’s License'}</Button>
+            </div>
+          </Card>
+          <Card>
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-[#080677]">Registered Vehicles</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" disabled={loadingVehicles} onClick={() => setVehicleReloadKey(key => key + 1)}><RefreshCw size={14} className={loadingVehicles ? 'animate-spin' : ''} /> Refresh</Button>
+                <Button size="sm" onClick={() => openRegistration()}><Plus size={16} /> Register Vehicle</Button>
+              </div>
+            </div>
+            {loadingVehicles && <p role="status" className="px-5 py-3 text-sm text-slate-500">Loading vehicles…</p>}
+            {vehicleError && <p role="alert" className="px-5 py-3 text-sm text-red-600">{vehicleError}</p>}
+            <div className="grid min-w-0 gap-4 p-4 sm:p-5 xl:grid-cols-2">
+              {!loadingVehicles && !vehicleError && !vehicles.length && <p className="p-2 text-sm text-slate-500">No registered vehicles yet.</p>}
+              {vehicles.map(vehicle => {
+                const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ');
+                const status = vehicle.authorizationStatus || vehicle.status;
+                const expired = isPast(vehicle.validity);
+                return <article key={vehicle.id} aria-label={`Vehicle ${vehicle.plate}`} className={`min-w-0 overflow-hidden rounded-2xl border-2 ${vehicle.parkedNow ? 'border-[#080677] shadow-sm' : 'border-slate-200'}`}>
+                  <div className="flex items-start gap-3 p-4 sm:p-5 bg-slate-50 text-[#080677]">
+                    <Car size={28} className="shrink-0 mt-1" />
+                    <div className="min-w-0 flex-1">
+                      {name && <p className="font-semibold break-words">{name}</p>}
+                      <p className="font-mono text-xl font-bold break-words">{vehicle.plate}</p>
+                      {vehicle.year && <p className="text-sm mt-1 text-slate-500">Model Year: {vehicle.year}</p>}
+                    </div>
+                    {vehicle.parkedNow && <Badge variant="success">Currently Parked</Badge>}
+                    {status !== 'approved' && <Badge variant={statusBadge(status)}>{AUTH_STATUS_LABEL[status as AuthorizationStatus] ?? status}</Badge>}
+                  </div>
+                  <div className="p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span className="text-slate-400">Registration valid until</span>
+                      <span className={expired ? 'font-semibold text-red-700' : 'font-medium text-slate-700'}>{vehicle.validity ? formatDate(vehicle.validity) : '—'}{expired && ' · Expired'}</span>
+                    </div>
+                    {!vehicle.rfid && <p className="text-xs text-slate-500">No RFID yet. Claim it at the PASS Admin office.</p>}
+                    {correctionAction(vehicle)}
+                  </div>
+                </article>;
+              })}
+            </div>
+            <ListPager meta={vehicleMeta} busy={loadingVehicles} onChange={setVehiclePage} label="vehicles" />
+          </Card>
         </div>
       )}
 
-      {tab === 'My Vehicles' && (
+      {tab === 'My Vehicles' && !isRegularUser && (
         <Card>
-          {isRegularUser && <div className="p-5 border-b border-slate-100 bg-slate-50 flex flex-wrap gap-3 justify-between items-center"><div className="text-sm text-slate-600"><p className="font-semibold text-[#080677]">Selected vehicle: <span className="font-mono">{selectedPlate || 'None selected'}</span></p><p className="mt-1 text-xs">Only your selected vehicle can enter. Switching is locked while any of your vehicles is inside. License and authorization checks still apply.</p></div><Button size="sm" variant="outline" onClick={() => setVehicleReloadKey(key => key + 1)}>Refresh status</Button></div>}
           <div className="p-5 border-b border-slate-50">
             <SearchBar value={search} onChange={value => { setSearch(value); setVehiclePage(1); }} placeholder="Search by plate, owner, or make...">
               <Select value={filterType} onChange={e => { setFilterType(e.target.value); setVehiclePage(1); }}>
@@ -708,25 +737,7 @@ export default function VehicleManagement() {
     {vehicleError}
   </p>
 )}
-          {isRegularUser ? <div className="grid min-w-0 gap-4 p-4 sm:p-5 xl:grid-cols-2">
-            {!loadingVehicles && !filtered.length && <p className="p-6 text-sm text-slate-500">No vehicles match your filters.</p>}
-            {filtered.map(vehicle => <article key={vehicle.id} aria-label={`Vehicle ${vehicle.plate}`} className={`min-w-0 overflow-hidden rounded-2xl border-2 ${vehicle.selectedForUse ? 'border-[#080677] shadow-sm' : 'border-slate-200'}`}>
-              <div className={`flex items-start gap-3 p-4 sm:p-5 ${vehicle.selectedForUse ? 'bg-[#080677] text-white' : 'bg-slate-50 text-[#080677]'}`}>
-                <Car size={28} className="shrink-0 mt-1"/>
-                <div className="min-w-0 flex-1"><p className="font-mono text-xl font-bold break-words">{vehicle.plate}</p><p className={`text-sm mt-1 break-words ${vehicle.selectedForUse ? 'text-blue-100' : 'text-slate-500'}`}>{[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ')}</p></div>
-              </div>
-              <div className="p-4 sm:p-5 space-y-4">
-                <div className={`rounded-lg px-3 py-2 text-sm font-semibold ${vehicle.selectedForUse ? 'bg-green-50 text-green-800' : 'bg-slate-100 text-slate-600'}`}>{vehicle.selectedForUse ? '✓ Selected for use' : 'Inactive for entry'}</div>
-                <dl className="grid grid-cols-2 gap-3 text-sm"><div className="min-w-0"><dt className="text-xs text-slate-400">Vehicle type</dt><dd className="mt-1 break-words">{vehicle.type}</dd></div><div><dt className="text-xs text-slate-400">Authorization</dt><dd className="mt-1"><Badge variant={statusBadge(vehicle.status)}>{vehicle.status}</Badge></dd></div><div className="col-span-2 min-w-0"><dt className="text-xs text-slate-400">Assigned RFID</dt><dd className="font-mono text-xs mt-1 break-all">{rfidLabel(vehicle)}</dd></div></dl>
-                {!vehicle.selectedForUse && <Button className="w-full min-h-12 text-base" disabled={!!switchingVehicle || vehicle.switchLocked || !vehicle.rfid || vehicle.status !== 'approved' || vehicle.registrationStatus !== 'registered'} onClick={() => selectVehicleForUse(vehicle)}>{switchingVehicle === vehicle.id ? 'Switching…' : 'Use this vehicle'}</Button>}
-                {vehicle.selectedForUse && <p className="text-xs leading-relaxed text-slate-500">This is your selected vehicle for entry. Normal RFID, license and authorization checks still apply.</p>}
-                {vehicle.switchLocked && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">A vehicle is still inside. Record its exit, then refresh to switch vehicles.</p>}
-                {!vehicle.rfid && <p className="text-xs text-slate-500">RFID Status: Not Assigned. Visit the PASS Admin office to claim your RFID sticker before you can select this vehicle.</p>}
-                {correctionAction(vehicle)}
-                <Button className="w-full" variant="outline" onClick={() => setSelected(vehicle)}>View vehicle details</Button>
-              </div>
-            </article>)}
-          </div> : <Table
+          {<Table
             columns={[
               { key: 'plate', label: 'Plate No.', render: v => <span className="font-mono font-bold text-[#080677]">{v.plate}</span> },
               { key: 'vehicle', label: 'Vehicle', render: v => `${v.year} ${v.make} ${v.model}` },
@@ -734,7 +745,6 @@ export default function VehicleManagement() {
               { key: 'color', label: 'Color' },
               { key: 'rfid', label: 'RFID', render: v => v.rfid ? <span className="text-xs font-mono text-slate-500">{v.rfid}{v.rfidStatus === 'assigned' ? ' · not issued' : ''}</span> : <span className="text-xs text-slate-300">Not Assigned</span> },
               { key: 'status', label: 'Authorization', render: v => <Badge variant={statusBadge(v.status)}>{v.status}</Badge> },
-              ...(isRegularUser ? [{ key: 'entry_selection', label: 'Entry selection', render: (v: VehicleRow) => vehicleUseControl(v) }] : []),
               { key: 'actions', label: 'Actions', render: v => <Button size="sm" variant="ghost" onClick={() => setSelected(v)}>View</Button> },
             ]}
             data={filtered}
@@ -745,29 +755,17 @@ export default function VehicleManagement() {
       )}
 
       {tab === 'RFID Assignment' && isRegularUser && (
-        <Card className="p-5 sm:p-6 space-y-4">
-          <div>
-            <h3 className="font-semibold text-[#080677]">RFID Assignment</h3>
-            <p className="text-sm text-slate-500 mt-1">RFID stickers are not assigned automatically. Visit the PASS Admin office with your vehicle: Admin scans a sticker and assigns it to your registered vehicle. Until then your RFID Status is Not Assigned.</p>
-          </div>
-          {loadingVehicles && <p role="status" className="text-sm text-slate-500">Loading assigned tags…</p>}
-          {vehicleError && <p role="alert" className="text-sm text-red-700">{vehicleError}</p>}
+        <Card>
+          {loadingVehicles && <p role="status" className="px-5 py-3 text-sm text-slate-500">Loading…</p>}
+          {vehicleError && <p role="alert" className="px-5 py-3 text-sm text-red-700">{vehicleError}</p>}
           {!loadingVehicles && !vehicleError && <Table columns={[
-            { key: 'plate', label: 'Vehicle Plate' },
-            { key: 'status', label: 'Authorization', render: (vehicle: VehicleRow) => <Badge variant={statusBadge(vehicle.status)}>{vehicle.status}</Badge> },
-            { key: 'rfid', label: 'RFID Tag', render: (vehicle: VehicleRow) => <span className="font-mono text-xs break-all">{vehicle.rfid || 'Not Assigned'}</span> },
-            { key: 'rfidStatus', label: 'Sticker', render: (vehicle: VehicleRow) => vehicle.rfidStatus === 'issued' ? <Badge variant="success">Issued</Badge> : vehicle.rfidStatus === 'assigned' ? <Badge variant="warning">Assigned · collect from Admin</Badge> : <Badge variant="warning">Not Assigned</Badge> },
-            { key: 'rfidAssignedAt', label: 'Assigned', render: (vehicle: VehicleRow) => vehicle.rfid && vehicle.rfidAssignedAt ? <span className="text-xs text-slate-500">{formatCampusDateTime(vehicle.rfidAssignedAt)}</span> : <span className="text-xs text-slate-300">—</span> },
-          ]} data={roleScopedVehicles} />}
-          <ListPager meta={vehicleMeta} busy={loadingVehicles} onChange={setVehiclePage} label="assigned vehicles"/>
-          <p className="text-xs text-slate-500">A tag assignment does not record an entry. Choose your vehicle under My Vehicles before using it at the gate.</p>
-          <Button variant="outline" onClick={() => setTab('My Vehicles')}>View my vehicles</Button>
-        </Card>
-      )}
-
-      {tab === 'Driver & License' && isRegularUser && (
-        <Card className="p-5 sm:p-6">
-          <DriverLicenseVerification variant="web" owner={user?.name ?? 'User'} />
+            { key: 'plate', label: 'Plate Number', render: (vehicle: VehicleRow) => <span className="font-mono font-bold text-[#080677]">{vehicle.plate}</span> },
+            { key: 'rfidUid', label: 'RFID UID', render: (vehicle: VehicleRow) => vehicle.rfidUid ? <span className="font-mono text-xs break-all">{vehicle.rfidUid}</span> : <span className="text-xs text-slate-400">Not Assigned</span> },
+            { key: 'rfidAssignedAt', label: 'Assigned Date', render: (vehicle: VehicleRow) => vehicle.rfidUid && vehicle.rfidAssignedAt ? <span className="text-xs text-slate-500">{formatCampusDateTime(vehicle.rfidAssignedAt)}</span> : <span className="text-xs text-slate-300">—</span> },
+            { key: 'remarks', label: 'Remarks', render: (vehicle: VehicleRow) => { const [label, variant] = RFID_STATE[vehicle.rfidState ?? 'not_assigned'] ?? RFID_STATE.not_assigned; return <Badge variant={variant}>{label}</Badge>; } },
+          ]} data={vehicles} />}
+          {!loadingVehicles && vehicles.some(v => (v.rfidState ?? 'not_assigned') === 'not_assigned') && <p className="px-5 pb-4 text-xs text-slate-500">Claim your RFID sticker at the PASS Admin office.</p>}
+          <ListPager meta={vehicleMeta} busy={loadingVehicles} onChange={setVehiclePage} label="vehicles" />
         </Card>
       )}
 
@@ -854,69 +852,6 @@ export default function VehicleManagement() {
         </Card>
       )}
 
-      {tab === 'Authorization Status' && isRegularUser && (
-        <Card>
-          <div className="p-5 border-b border-slate-50 flex items-center justify-between gap-3 flex-wrap">
-            <p className="text-sm text-slate-500">Authorization status of the vehicles registered under your account.</p>
-            <Button size="sm" variant="outline" disabled={myLoading} onClick={() => setMyReloadKey(k => k + 1)}>
-              <RefreshCw size={14} className={myLoading ? 'animate-spin' : ''} /> Refresh
-            </Button>
-          </div>
-          {myError && (
-            <div className="mx-5 mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-600">Unable to load your vehicle authorizations: {myError}</p>
-            </div>
-          )}
-          {myLoading && myRows.length === 0 ? (
-            <p className="py-16 text-center text-sm text-slate-400">Loading your vehicle authorizations...</p>
-          ) : !myError && myRows.length === 0 ? (
-            <EmptyState
-              title="No registered vehicles"
-              description="You have no vehicles registered under your account yet. Once you register a vehicle, its authorization status will appear here."
-            />
-          ) : (
-            <Table
-              columns={[
-                { key: 'plate_number', label: 'Plate No.', render: (r: VehicleRecord) => <span className="font-mono font-bold text-[#080677]">{r.plate_number}</span> },
-                { key: 'vehicle', label: 'Vehicle', render: (r: VehicleRecord) => (
-                  <div>
-                    <p className="text-slate-700">{vehicleDescription(r)}</p>
-                    {r.color && <p className="text-xs text-slate-400">{r.color}</p>}
-                  </div>
-                )},
-                { key: 'vehicle_type', label: 'Type', render: (r: VehicleRecord) => r.vehicle_type || '—' },
-                { key: 'authorization_status', label: 'Auth Status', render: (r: VehicleRecord) => <AuthStatusBadge status={r.authorization_status} /> },
-                { key: 'parking_area', label: 'Parking Area', render: (r: VehicleRecord) => r.authorization_id ? (r.parking_area || 'All areas') : '—' },
-                { key: 'sticker_number', label: 'Sticker No.', render: (r: VehicleRecord) => r.sticker_number
-                  ? <span className="text-xs font-mono text-slate-500">{r.sticker_number}</span>
-                  : <span className="text-xs text-slate-300">None</span> },
-                { key: 'validity', label: 'Validity', render: (r: VehicleRecord) => (
-                  r.valid_from || r.valid_until
-                    ? <span className="whitespace-nowrap">{formatDate(r.valid_from)} – {formatDate(r.valid_until)}</span>
-                    : '—'
-                )},
-                { key: 'actions', label: 'Actions', render: (r: VehicleRecord) => {
-                  if (!['pending', 'rejected'].includes(r.authorization_status || '')) return <span className="text-xs text-slate-400">—</span>;
-                  const vehicle = vehicles.find(v => v.id === String(r.vehicle_id)) || {
-                    id: String(r.vehicle_id), plate: r.plate_number, type: r.vehicle_type || '', owner: '',
-                    make: r.make || '', model: r.model || '', year: r.year_model, color: r.color || '', rfid: null,
-                    status: r.authorization_status || 'pending', authorizationStatus: r.authorization_status,
-                    rejectionReason: r.authorization_status === 'rejected' ? r.remarks : null,
-                  };
-                  return <Button size="sm" onClick={() => openRegistration(vehicle)}>{r.authorization_status === 'rejected' ? 'Correct & resubmit' : 'Update & resubmit'}</Button>;
-                }},
-                { key: 'requested_at', label: 'Requested', render: (r: VehicleRecord) => formatDate(r.requested_at) },
-                { key: 'remarks', label: 'Remarks', render: (r: VehicleRecord) => r.remarks
-                  ? <span className="block max-w-xs truncate text-slate-500" title={r.remarks}>{r.remarks}</span>
-                  : <span className="text-xs text-slate-300">—</span> },
-              ]}
-              data={myRows}
-            />
-          )}
-          <ListPager meta={myMeta} busy={myLoading} onChange={setMyPage} label="my authorizations" />
-        </Card>
-      )}
-
       <Modal open={crReview !== null} onClose={() => setCrReview(null)} title="Review Certificate of Registration">
         {crReview && <CrReviewPanel key={crReview.authorization_id} row={crReview} onSaved={message => {
           setCrReview(null);
@@ -992,7 +927,6 @@ export default function VehicleManagement() {
                 <span className="font-medium text-slate-700">{v || '—'}</span>
               </div>
             ))}
-            {isRegularUser && vehicleUseControl(selected)}
             {correctionAction(selected)}
             <VehiclePhotoPanel key={selected.id} id={selected.id} hasPhoto={selected.hasPhoto} editable={false} onSaved={() => {}} />
             <div className="flex gap-3 pt-2">
@@ -1019,10 +953,10 @@ export default function VehicleManagement() {
           <div className="space-y-4">
             <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-              <p>Complete driver’s license verification before registering a vehicle. Your license must be verified and unexpired before you submit a vehicle.</p>
+              <p>Verify your driver’s license before registering a vehicle.</p>
             </div>
             <div className="flex gap-3">
-              <Button onClick={() => { setShowRegister(false); setTab('Driver & License'); }}>Go to Driver & License</Button>
+              <Button onClick={() => { setShowRegister(false); setUpdatingLicense(true); }}>Submit Driver’s License</Button>
               <Button variant="outline" onClick={() => setShowRegister(false)}>Close</Button>
             </div>
           </div>

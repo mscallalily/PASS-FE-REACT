@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Modal, SearchBar, Table } from './ui';
-import ListPager from './ListPager';
+import ListPager, { PAGE_SIZES } from './ListPager';
 import { apiRequest, ApiError } from '../lib/apiClient';
 import { listMeta, listPath, type ListMeta } from '../lib/listPage';
 import { formatCampusDateTime } from '../lib/datetime';
@@ -10,7 +10,9 @@ export type RfidHolder = {
   user_id: number; full_name: string | null; user_type: string; category: string | null; id_number: string; account_status: string;
   vehicle_id: number | null; plate_number: string | null; vehicle: string | null; vehicle_type: string | null;
   rfid_status: 'assigned' | 'not_assigned'; tag_uid: string | null; assigned_at: string | null; can_assign: boolean; assign_blocker: string | null;
+  assignment_id?: number | null; credential_status?: 'not_assigned' | 'issued' | 'to_hand_over';
 };
+const CREDENTIAL_STATUS: Record<string, [string, 'success' | 'warning' | 'default']> = { issued: ['Active', 'success'], to_hand_over: ['To Hand Over', 'warning'], not_assigned: ['Not Assigned', 'default'] };
 type Filter = 'all' | 'assigned' | 'not_assigned';
 type Session = { session_id: string; scan_token: string; expires_at: string };
 
@@ -21,7 +23,8 @@ const TYPE_LABEL: Record<string, string> = { student: 'Student', faculty: 'Facul
 export default function RfidHolderAssignment({ onAssigned }: { onAssigned: () => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1), [meta, setMeta] = useState<ListMeta | null>(null);
+  const [page, setPage] = useState(1), [meta, setMeta] = useState<ListMeta | null>(null), [perPage, setPerPage] = useState<number>(PAGE_SIZES[0]);
+  const [revoking, setRevoking] = useState<RfidHolder | null>(null);
   const [rows, setRows] = useState<RfidHolder[] | null>(null);
   const [summary, setSummary] = useState<Record<Filter, number>>({ all: 0, assigned: 0, not_assigned: 0 });
   const [error, setError] = useState(''), [message, setMessage] = useState('');
@@ -31,13 +34,13 @@ export default function RfidHolderAssignment({ onAssigned }: { onAssigned: () =>
   useEffect(() => {
     let cancelled = false; const controller = new AbortController(); setRows(null); setError('');
     const timer = setTimeout(() => {
-      apiRequest<{ data: RfidHolder[]; meta?: ListMeta; summary: Record<Filter, number> }>(listPath('/api/rfid/holders', page, { search, filter }), { signal: controller.signal }).then(r => {
+      apiRequest<{ data: RfidHolder[]; meta?: ListMeta; summary: Record<Filter, number> }>(listPath('/api/rfid/holders', page, { search, filter, per_page: perPage }), { signal: controller.signal }).then(r => {
         if (cancelled) return; const m = listMeta(r.meta, r.data.length);
         setRows(r.data); setMeta(m); setSummary(r.summary); if (page > m.last_page) setPage(m.last_page);
       }).catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : 'Unable to load users.'); });
     }, 300);
     return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
-  }, [filter, search, page, revision]);
+  }, [filter, search, page, perPage, revision]);
 
   const tabs: [Filter, string][] = [['all', 'All'], ['assigned', 'Assigned'], ['not_assigned', 'Not Assigned']];
   return (
@@ -47,35 +50,36 @@ export default function RfidHolderAssignment({ onAssigned }: { onAssigned: () =>
           {tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => { setFilter(key); setPage(1); }}
             className={`min-h-9 rounded-lg px-3 text-sm font-medium ${filter === key ? 'bg-[#080677] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{label} ({summary[key]})</button>)}
         </div>
-        <SearchBar value={search} onChange={value => { setSearch(value.slice(0, 100)); setPage(1); }} placeholder="Search by name, student/employee number, plate, or RFID UID..." />
-        <p className="text-xs text-slate-400">Registered students, faculty and employees. RFID stickers are assigned only at the PASS Admin office by scanning the physical sticker with the desk reader.</p>
+        <SearchBar value={search} onChange={value => { setSearch(value.slice(0, 100)); setPage(1); }} placeholder="Search by name, ID number, plate, or RFID UID..." />
       </div>
       {message && <p role="status" className="mx-5 mb-3 text-sm text-green-700">{message}</p>}
       {error && <p role="alert" className="mx-5 mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {rows === null && !error ? <p className="py-10 text-center text-sm text-slate-400">Loading users...</p> : (
         <Table
           columns={[
-            { key: 'name', label: 'Name', render: (r: RfidHolder) => <div><p>{r.full_name ?? '—'}</p><p className="text-xs text-slate-400">{TYPE_LABEL[r.user_type] ?? r.user_type}{r.category ? ` · ${r.category}` : ''}</p></div> },
-            { key: 'id', label: 'ID Number', render: (r: RfidHolder) => <span className="font-mono">{r.id_number}</span> },
+            { key: 'uid', label: 'RFID UID', render: (r: RfidHolder) => r.tag_uid ? <span className="font-mono text-xs font-semibold text-[#080677] break-all">{r.tag_uid}</span> : <span className="text-slate-300">—</span> },
+            { key: 'name', label: 'Assigned User', render: (r: RfidHolder) => <div><p>{r.full_name ?? '—'}</p><p className="text-xs text-slate-400">{TYPE_LABEL[r.user_type] ?? r.user_type}</p></div> },
             { key: 'vehicle', label: 'Vehicle', render: (r: RfidHolder) => r.vehicle_id ? <div><p className="font-mono">{r.plate_number}</p><p className="text-xs text-slate-400">{r.vehicle ?? r.vehicle_type ?? ''}</p></div> : <span className="text-slate-300 italic">No vehicle</span> },
-            { key: 'status', label: 'RFID Status', render: (r: RfidHolder) => <Badge variant={r.rfid_status === 'assigned' ? 'success' : 'warning'}>{r.rfid_status === 'assigned' ? 'Assigned' : 'Not Assigned'}</Badge> },
-            { key: 'uid', label: 'RFID UID', render: (r: RfidHolder) => r.tag_uid ? <span className="font-mono text-xs">{r.tag_uid}</span> : '—' },
+            { key: 'status', label: 'Status', render: (r: RfidHolder) => { const [text, tone] = CREDENTIAL_STATUS[r.credential_status ?? (r.rfid_status === 'assigned' ? 'issued' : 'not_assigned')]; return <Badge variant={tone}>{text}</Badge>; } },
             { key: 'date', label: 'Assigned', render: (r: RfidHolder) => r.assigned_at ? formatCampusDateTime(r.assigned_at) : '—' },
-            { key: 'action', label: 'Actions', render: (r: RfidHolder) => r.rfid_status === 'assigned' ? null : r.can_assign
+            { key: 'action', label: 'Actions', render: (r: RfidHolder) => r.rfid_status === 'assigned'
+              ? (r.assignment_id ? <Button size="sm" variant="danger" onClick={() => { setMessage(''); setRevoking(r); }}>Revoke</Button> : null)
+              : r.can_assign
               ? <Button size="sm" onClick={() => { setMessage(''); setTarget(r); }}>Assign RFID</Button>
               : <span className="text-xs text-slate-400">{r.assign_blocker}</span> },
           ]}
           data={rows ?? []}
         />
       )}
-      <ListPager meta={meta} busy={rows === null} onChange={setPage} label="users"/>
+      <ListPager meta={meta} busy={rows === null} onChange={setPage} label="users" perPage={perPage} onPerPage={size => { setPerPage(size); setPage(1); }}/>
+      {revoking && <RevokeDialog holder={revoking} onClose={() => setRevoking(null)} onRevoked={text => { setRevoking(null); setMessage(text); setRevision(v => v + 1); onAssigned(); }}/>}
       {target && <ScanDialog holder={target} onClose={() => setTarget(null)} onAssigned={text => { setTarget(null); setMessage(text); setRevision(v => v + 1); onAssigned(); }}/>}
     </div>
   );
 }
 
 /** Scanning mode for one selected user/vehicle: only the next desk-reader scan, sent with this session's token, can assign. */
-function ScanDialog({ holder, onClose, onAssigned }: { holder: RfidHolder; onClose: () => void; onAssigned: (message: string) => void }) {
+export function ScanDialog({ holder, onClose, onAssigned }: { holder: RfidHolder; onClose: () => void; onAssigned: (message: string) => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<'starting' | 'waiting' | 'checking' | 'confirm_new' | 'expired' | 'failed'>('starting');
   const [error, setError] = useState(''), [pendingUid, setPendingUid] = useState('');
@@ -83,10 +87,13 @@ function ScanDialog({ holder, onClose, onAssigned }: { holder: RfidHolder; onClo
   const field = useRef<HTMLInputElement>(null);
   const seen = useRef(new Map<string, number>());
   const done = useRef(false);
+  // One session per dialog: React StrictMode re-runs mount effects in development, which started (and audit-logged) two sessions.
+  const starting = useRef<{ vehicle: number | null; request: Promise<Session> } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    apiRequest<Session>('/api/rfid/assignment-sessions', { method: 'POST', body: { vehicle_id: holder.vehicle_id } })
+    if (starting.current?.vehicle !== holder.vehicle_id) starting.current = { vehicle: holder.vehicle_id, request: apiRequest<Session>('/api/rfid/assignment-sessions', { method: 'POST', body: { vehicle_id: holder.vehicle_id } }) };
+    starting.current!.request
       .then(s => { if (!cancelled) { setSession(s); setState('waiting'); setTimeout(() => field.current?.focus(), 0); } })
       .catch(e => { if (!cancelled) { setState('failed'); setError(e instanceof Error ? e.message : 'Scanning could not start.'); } });
     return () => { cancelled = true; };
@@ -157,6 +164,36 @@ function ScanDialog({ holder, onClose, onAssigned }: { holder: RfidHolder; onClo
         {state === 'expired' && <p role="alert" className="text-sm text-red-700">Scanning time ended. No sticker was assigned. Close and select Assign RFID again.</p>}
         {error && state !== 'confirm_new' && state !== 'expired' && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="flex justify-end"><Button variant="secondary" onClick={() => { void close(); }}>{state === 'expired' || state === 'failed' ? 'Close' : 'Cancel'}</Button></div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Revokes the holder's active sticker after confirmation and a required reason (recorded in the audit log). */
+function RevokeDialog({ holder, onClose, onRevoked }: { holder: RfidHolder; onClose: () => void; onRevoked: (message: string) => void }) {
+  const [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const lock = useRef(false);
+  async function revoke() {
+    if (lock.current || reason.trim().length < 5 || !holder.assignment_id) return;
+    lock.current = true; setBusy(true); setError('');
+    try {
+      const r = await apiRequest<{ message: string }>(`/api/rfid/assignments/${holder.assignment_id}/revoke`, { method: 'PATCH', body: { reason: reason.trim() } });
+      onRevoked(r.message);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Revocation failed.'); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  return (
+    <Modal open onClose={() => { if (!busy) onClose(); }} title="Revoke RFID" size="sm">
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600"><span className="font-mono font-semibold text-[#080677]">{holder.tag_uid}</span> · {holder.full_name ?? holder.id_number} · <span className="font-mono">{holder.plate_number}</span></p>
+        <p className="text-sm text-slate-600">Future entry scans will be denied. The sticker is not returned to Available.</p>
+        <label htmlFor="rfid-revoke-reason" className="block text-sm font-medium text-slate-700">Reason</label>
+        <textarea id="rfid-revoke-reason" rows={3} maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} className="w-full rounded-xl border border-slate-200 p-3 text-sm" />
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button variant="danger" disabled={busy || reason.trim().length < 5} onClick={() => void revoke()}>{busy ? 'Revoking…' : 'Revoke RFID'}</Button>
+        </div>
       </div>
     </Modal>
   );

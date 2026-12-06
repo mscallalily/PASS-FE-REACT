@@ -9,7 +9,8 @@ import { CheckCircle, AlertTriangle, Info, XCircle, MailCheck, Bell, ArrowRight,
 import { formatCampusDateTime, parseApiDateTime } from '../../lib/datetime';
 
 interface NotificationRow {
-  notification_id: number; notification_type: string; related_type?: string | null;
+  notification_id: number; notification_type: string; related_type?: string | null; related_id?: number | null;
+  payload?: { vehicle_id?: number | null; resolved?: boolean } | null;
   title: string; body: string; is_read: boolean; created_at: string | null;
 }
 const TYPE_CFG = {
@@ -78,7 +79,7 @@ export default function Notifications() {
         const cfg=TYPE_CFG[toneOf(note.notification_type)], destination=notificationDestination(note,user?.role);
         return <article key={note.notification_id} className={'pass-notification-row ' + (!note.is_read ? 'is-unread' : '')}>
           <span className={'pass-notification-icon ' + cfg.cls}>{cfg.icon}</span>
-          <div className="min-w-0 flex-1"><div className="pass-notification-title"><h2>{note.title}</h2>{!note.is_read && <span className="pass-unread-label">Unread</span>}</div><p className="pass-notification-body">{note.body}</p><time dateTime={note.created_at ?? undefined} title={formatCampusDateTime(note.created_at)}>{timeAgo(note.created_at)}</time>
+          <div className="min-w-0 flex-1"><div className="pass-notification-title"><h2>{note.title}</h2>{!note.is_read && <span className="pass-unread-label">Unread</span>}{note.payload?.resolved && <span className="pass-unread-label">Resolved</span>}</div><p className="pass-notification-body">{note.body}</p><time dateTime={note.created_at ?? undefined} title={formatCampusDateTime(note.created_at)}>{timeAgo(note.created_at)}</time>
             <div className="pass-notification-actions">{destination && <Link to={destination.to} onClick={() => {void markRead(note);}}>{destination.label}<ArrowRight size={14}/></Link>}{!note.is_read && <button type="button" disabled={updating} onClick={() => void markRead(note)}><MailCheck size={14}/>Mark as read</button>}</div>
           </div>
         </article>;

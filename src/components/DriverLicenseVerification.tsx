@@ -172,7 +172,7 @@ function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { 
         {updateMessage && <p role="status" className="mt-2 text-sm text-green-700">{updateMessage}</p>}
       </div>
 
-      {updating && <LicenseDocumentUpdate onClose={() => setUpdating(false)} onSaved={message => { setUpdating(false); setUpdateMessage(message); void refresh(); }}/>}
+      {updating && <LicenseDocumentUpdate expiryDate={license?.expiry_date} onClose={() => setUpdating(false)} onSaved={message => { setUpdating(false); setUpdateMessage(message); void refresh(); }}/>}
 
       {showForm && (
         <div className={`${m ? '' : 'bg-white border border-slate-100 rounded-2xl p-5'} space-y-4`}>

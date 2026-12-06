@@ -1,10 +1,22 @@
 import React, { useEffect, useRef, useState } from "react"
+import { Loader2 } from "lucide-react"
 import FileUpload, { IMAGE_ACCEPT } from "./FileUpload"
-import { apiRequest } from "../lib/apiClient"
+import { Button, Modal } from "./ui"
+import { ApiError, apiRequest } from "../lib/apiClient"
 import { fitPhotoForUpload } from "../lib/imagePrep"
+import { formatCampusDate } from "../lib/datetime"
 
-/** Upload an updated driver's license. Accepted automatically when every check passes; otherwise the current license stays on file. */
-export default function LicenseDocumentUpdate({ onSaved, onClose }: { onSaved: (message: string) => void; onClose: () => void }) {
+/** The specific reason from a failed check (validation message), else the request error. */
+export function documentError(e: unknown, fallback: string): string {
+  if (e instanceof ApiError && Object.keys(e.fieldErrors).length) return Object.values(e.fieldErrors)[0]
+  return e instanceof Error ? e.message : fallback
+}
+
+/**
+ * Update Driver's License modal. The server reads the photo (OCR) and replaces the license on
+ * file only when every check passes; otherwise the current license stays and the reason is shown.
+ */
+export default function LicenseDocumentUpdate({ expiryDate, onSaved, onClose }: { expiryDate?: string | null; onSaved: (message: string) => void; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("")
@@ -16,6 +28,9 @@ export default function LicenseDocumentUpdate({ onSaved, onClose }: { onSaved: (
       alive.current = false
     }
   }, [])
+  const close = () => {
+    if (!writeLock.current) onClose()
+  }
   const submit = async () => {
     if (busy || writeLock.current || !file) return
     writeLock.current = true
@@ -27,38 +42,36 @@ export default function LicenseDocumentUpdate({ onSaved, onClose }: { onSaved: (
       const r = await apiRequest<{ message: string }>("/api/my/documents/license", { method: "POST", body })
       if (alive.current) onSaved(r.message)
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : "The license could not be checked.")
+      if (alive.current) setError(documentError(e, "The license could not be checked. Try again."))
     } finally {
       writeLock.current = false
       if (alive.current) setBusy(false)
     }
   }
   return (
-    <section className="space-y-3 rounded-xl border border-blue-200 bg-white p-4">
-      <h3 className="font-bold">Upload updated driver&apos;s license</h3>
-      <p className="text-sm">
-        Upload a clear photo of the front of your renewed driver&apos;s license. It
-        is checked automatically (readable, unexpired, name matches your
-        institutional record, not registered to another account) and replaces
-        the current license when every check passes.
-      </p>
-      <FileUpload label="Updated driver's license (front)" file={file} onChange={setFile} onError={setError} accept={IMAGE_ACCEPT} prepare={fitPhotoForUpload} preview capture disabled={busy} />
-      {busy && (
-        <p role="status" className="text-sm text-blue-800">
-          Checking the license… this can take up to a minute.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <button disabled={busy || !file} onClick={() => void submit()} className="rounded-lg bg-blue-800 p-3 text-white disabled:opacity-50">
-        Upload and check
-      </button>
-      <button disabled={busy} onClick={onClose} className="ml-3 text-sm">
-        Cancel
-      </button>
-    </section>
+    <Modal open onClose={close} title="Update Driver's License">
+      <div className="space-y-4">
+        {expiryDate && (
+          <p className="text-sm text-slate-600">
+            Current expiration: <strong className="text-slate-800">{formatCampusDate(expiryDate)}</strong>
+          </p>
+        )}
+        <FileUpload label="Driver's license (front)" file={file} onChange={f => { setFile(f); setError("") }} onError={setError} accept={IMAGE_ACCEPT} prepare={fitPhotoForUpload} preview capture disabled={busy} />
+        {busy && (
+          <p role="status" className="flex items-center gap-2 text-sm text-blue-800">
+            <Loader2 size={15} className="animate-spin" /> Reading and checking the license…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-3 pt-1">
+          <Button variant="outline" disabled={busy} onClick={close}>Cancel</Button>
+          <Button disabled={busy || !file} onClick={() => void submit()}>{busy ? "Checking…" : "Submit"}</Button>
+        </div>
+      </div>
+    </Modal>
   )
 }

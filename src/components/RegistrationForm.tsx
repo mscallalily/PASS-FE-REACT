@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RefreshCw, ShieldCheck, Smartphone, Camera } from 'lucide-react';
 import { ApiError, jsonRequest, uploadJson } from '../lib/http';
 import QrCode from './QrCode';
+import { INSTITUTION_DOMAIN, registrationEmail, registrationEmailFields } from '../lib/registrationEmail';
 
 export const REGISTRATION_STEPS = ['Identity verification', 'Document upload', 'Review & submit'] as const;
 type CheckResult = { label: string; result: 'pass' | 'fail' | 'not_checked'; detail: string };
@@ -47,7 +48,7 @@ function UploadStatus({ working, state, message }: { working: boolean; state: 'n
 }
 
 export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 'web' | 'mobile'; onBackToLogin: () => void; onExit?: () => void }) {
-  const [email, setEmail] = useState(''), [step, setStep] = useState(0);
+  const [email, setEmail] = useState(''), [personalEmail, setPersonalEmail] = useState(false), [step, setStep] = useState(0);
   const [session, setSession] = useState<Session | null>(null), [status, setStatus] = useState<Status | null>(null), [code, setCode] = useState('');
   const [password, setPassword] = useState(''), [confirmation, setConfirmation] = useState(''), [agree, setAgree] = useState(false), [confirmDocuments, setConfirmDocuments] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -86,11 +87,11 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
     if (!session) throw new Error('Send the verification code first.');
     return jsonRequest<T>(`/api/registration/sessions/${session.id}${suffix}`, { ...options, headers: { Accept: 'application/json', 'X-Registration-Key': session.key, ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...options.headers } }, timeout);
   };
-  const normalized = email.trim().toLowerCase();
+  const emailInput = registrationEmail(email, personalEmail), normalized = emailInput.email;
   const emailChanged = !!session && !!status && normalized !== status.email;
   /** Send OTP. A changed email discards the previous draft and starts a new one. */
   const sendCode = () => act(async () => {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalized)) throw new Error('Enter the email address registered with the school.');
+    if (!normalized) throw new Error(emailInput.error || 'Enter the email address registered with the school.');
     if (session && !emailChanged) { const r = await call<{ message: string }>('/code', { method: 'POST', body: '{}' }); setMessage(r.message); setCode(''); return; }
     if (session) { try { await call('', { method: 'DELETE' }); } catch { /* an expired draft needs no cancellation */ } }
     const r = await jsonRequest<{ session_id: string; owner_key: string; data: Status; message: string }>('/api/registration/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalized }) }, 30000);
@@ -159,7 +160,7 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
         const r = await jsonRequest<{ data: Status }>(`/api/registration/sessions/${saved.id}`, { headers: { 'X-Registration-Key': saved.key } });
         if (!current) return;
         if (r.data.completed) { window.sessionStorage.removeItem(DRAFT_KEY); return; }
-        setSession(saved); setStatus(r.data); setEmail(r.data.email);
+        setSession(saved); setStatus(r.data); const fields = registrationEmailFields(r.data.email); setEmail(fields.value); setPersonalEmail(fields.personal);
         const ready = r.data.identity?.status === 'ready';
         setStep(!ready ? 0 : r.data.license?.status === 'passed' && r.data.vehicle?.ready ? 2 : 1);
         setMessage('Your saved registration was restored.');
@@ -192,9 +193,16 @@ export default function RegistrationForm({ onBackToLogin, onExit }: { variant?: 
     {expired ? <button type="button" className="w-full rounded-xl bg-blue-700 p-3 text-white" onClick={restart} disabled={busy}>Start a new registration</button> : <>
     {step === 0 && <form onSubmit={e => { e.preventDefault(); if (session && !emailChanged && !verified) void verify(); }} className="space-y-4">
       <h2 className="font-semibold text-slate-900">Identity verification</h2>
-      <p className="text-sm text-slate-600">Enter the email address registered with DYCI. Your details come from the school records, so you do not need to type your name, ID number or department.</p>
-      <label className="block text-sm font-medium text-slate-700">School-registered email<input className={`${input} mt-1`} value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="yourname@dyci.edu.ph" required maxLength={255} autoComplete="email" disabled={busy || verified} aria-invalid={!!errors.email} />{errors.email && <span className="block text-xs text-red-600 mt-1">{errors.email}</span>}</label>
-      <p className="text-xs text-slate-500">Students use their DYCI institutional email. Employees may use the personal email registered with HR.</p>
+      <p className="text-sm text-slate-600">Your details come from the school records.</p>
+      <label className="block text-sm font-medium text-slate-700">Email Address
+        {personalEmail
+          ? <input className={`${input} mt-1`} value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="name@example.com" required maxLength={255} autoComplete="email" disabled={busy || verified} aria-invalid={!!errors.email || !!emailInput.error} />
+          : <span className={`mt-1 flex items-stretch overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-blue-600 ${busy || verified ? 'opacity-60' : ''}`}>
+              <input className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm focus:outline-none" value={email} onChange={e => setEmail(e.target.value.replace(/@dyci\.edu\.ph\s*$/i, ''))} type="text" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder="lastname.firstname.college" required maxLength={80} autoComplete="username" disabled={busy || verified} aria-invalid={!!errors.email || !!emailInput.error} aria-describedby="registration-email-domain" />
+              <span id="registration-email-domain" className="flex items-center border-l border-slate-200 bg-slate-50 px-3 text-sm text-slate-600">@{INSTITUTION_DOMAIN}</span>
+            </span>}
+        {(errors.email || (email.trim() && emailInput.error)) && <span className="block text-xs text-red-600 mt-1">{errors.email || emailInput.error}</span>}</label>
+      {!verified && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={personalEmail} disabled={busy} onChange={e => { const fields = registrationEmailFields(normalized); setPersonalEmail(e.target.checked); setEmail(e.target.checked ? normalized : fields.personal ? '' : fields.value); }} />Use registered personal email</label>}
       {!verified && <button type="button" onClick={() => void sendCode()} disabled={busy || !normalized} className="w-full rounded-xl border border-blue-200 p-3 text-sm font-semibold text-blue-800 disabled:opacity-50">{busy && !code ? 'Checking school records…' : session && !emailChanged ? 'Resend OTP' : 'Send OTP'}</button>}
       {!verified && <label className="block text-sm">Verification code (OTP)<input className={`${input} mt-1 tracking-widest`} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" disabled={busy || !session || emailChanged} aria-invalid={!!errors.code} />{errors.code && <span className="block text-xs text-red-600 mt-1">{errors.code}</span>}</label>}
       {emailChanged && <p className="text-xs text-amber-800">You changed the email. Send a new OTP to this address to continue.</p>}

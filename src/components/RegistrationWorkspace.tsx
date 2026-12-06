@@ -4,8 +4,6 @@ import { apiBlob, apiRequest, getToken } from "../lib/apiClient"
 import { useTopicVersion } from "../lib/liveSync"
 import FileUpload, { IMAGE_ACCEPT } from "./FileUpload"
 import RegistrationVehicleForm from "./RegistrationVehicleForm"
-import LicenseDocumentUpdate from "./LicenseDocumentUpdate"
-import VehicleDocumentUpdate from "./VehicleDocumentUpdate"
 
 export type Application = {
   id: number
@@ -39,6 +37,11 @@ export type Application = {
   vehicle: any
   documents: { kind: string; path: string }[]
 }
+/**
+ * Blockers shown elsewhere in My Vehicle (RFID page, vehicle selection, document expiry and
+ * update actions), so the member view lists only the ones that need this panel.
+ */
+const SHOWN_ELSEWHERE = /^RFID Status|^Collect your physical RFID|^Select this vehicle|^Vehicle registration has expired|driver.s license is required|^The latest license submission/
 const SECTION_LABELS: Record<string, string> = {
   identity: "Institutional identity",
   license: "Driver’s license",
@@ -336,8 +339,6 @@ export default function RegistrationWorkspace() {
     setReason("")
     setError("")
   }
-  const [updating, setUpdating] = useState<"" | "license" | "vehicle">("")
-  const [updateMessage, setUpdateMessage] = useState("")
   const decisionLock = useRef(false)
   const decide = async (decision: string) => {
     if (!selected || busy || decisionLock.current) return
@@ -369,21 +370,25 @@ export default function RegistrationWorkspace() {
   }
   if (!enabled || (!admin && !loading && !error && !rows.length)) return null
   if (loadedScope !== scope)
-    return <p className="text-sm">Loading registration…</p>
+    return admin ? <p className="text-sm">Loading registration…</p> : null
   const own = rows[0]
+  // Members see this panel only when something needs their action; an approved registration
+  // with nothing to correct is covered by My Vehicle (documents, update actions, RFID).
+  const blockers = own ? own.parking_blockers.filter((b) => !SHOWN_ELSEWHERE.test(b)) : []
+  if (!admin && !error && (!own || (own.status === "approved" && !Object.keys(own.corrections).length && !blockers.length && !editing))) return null
   return (
     <section className="mb-5 space-y-4 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-blue-950">
-            {admin
-              ? "Consolidated registration review"
-              : "My registration and documents"}
+            {admin ? "Consolidated registration review" : "Registration"}
           </h2>
-          <p className="text-sm text-slate-500">
-            One application · specific corrections · shared web and mobile
-            status
-          </p>
+          {admin && (
+            <p className="text-sm text-slate-500">
+              One application · specific corrections · shared web and mobile
+              status
+            </p>
+          )}
         </div>
         <button
           disabled={loading || busy || !!editing}
@@ -473,24 +478,13 @@ export default function RegistrationWorkspace() {
           <p>
             <strong>{own.reference}</strong> · {own.status.replace(/_/g, " ")}
           </p>
-          <p className="text-sm">
-            {own.vehicle.plate_number} · License valid until{" "}
-            {own.license.expiry_date} · Vehicle registration valid until{" "}
-            {own.vehicle.registration_valid_until}
-          </p>
-          {own.parking_blockers.map((b, i) => (
+          {blockers.map((b, i) => (
             <p className="text-sm text-amber-800" key={i}>
               {b}
             </p>
           ))}
-          {own.parking_eligible && (
-            <p className="text-sm text-green-700">
-              Documents and authorization are eligible. Your issued RFID and
-              selected vehicle are ready for the usual gate checks.
-            </p>
-          )}
-          {own.decision_reason && (
-            <p className="text-sm">Reviewer: {own.decision_reason}</p>
+          {own.decision_reason && own.status !== "approved" && (
+            <p className="text-sm">{own.decision_reason}</p>
           )}
           {Object.entries(own.corrections).map(([section, note]) => (
             <div key={section} className="rounded-lg bg-amber-50 p-3 text-sm">
@@ -503,18 +497,6 @@ export default function RegistrationWorkspace() {
               </button>
             </div>
           ))}
-          {own.status === "approved" && (
-            <div className="space-y-3">
-              <p className="text-sm">Renewed your driver&apos;s license or vehicle registration? Upload the updated document. It is checked automatically and replaces the current one when every check passes; your account, vehicle and RFID sticker stay the same.</p>
-              {updateMessage && <p role="status" className="text-sm text-green-700">{updateMessage}</p>}
-              {!updating && <div className="flex flex-wrap gap-3">
-                <button onClick={() => { setUpdateMessage(""); setUpdating("license") }} className="rounded-lg border p-3 text-sm">Upload updated driver&apos;s license</button>
-                <button onClick={() => { setUpdateMessage(""); setUpdating("vehicle") }} className="rounded-lg border p-3 text-sm">Upload updated OR/CR</button>
-              </div>}
-              {updating === "license" && <LicenseDocumentUpdate onClose={() => setUpdating("")} onSaved={message => { setUpdating(""); setUpdateMessage(message); void load() }}/>}
-              {updating === "vehicle" && <VehicleDocumentUpdate id={String(own.vehicle.id)} plate={own.vehicle.plate_number} onClose={() => setUpdating("")} onSaved={message => { setUpdating(""); setUpdateMessage(message); void load() }}/>}
-            </div>
-          )}
           {editing && (
             <Correction
               key={own.revision + "|" + editing}

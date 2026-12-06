@@ -1,18 +1,17 @@
-import ParkingStationPanel from './ParkingStationPanel'; // PASS_PARKING_STATION_V1
 import StaffBarrierPanel from './StaffBarrierPanel'; // PASS_STAFF_BARRIER_V1
 import { PAGE_SECTIONS, type PageSection } from '../lib/pageSections';
 import { useSimulatorAvailable } from './GateSimulator';
 import React, { useEffect, useLayoutEffect, useRef, useState, useId, ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { staffBarrier } from '../lib/staffBarrier';
-import { HARDWARE_PATH, showSlotSummary, showGateNotice } from '../lib/hardwareLayout';
+import { HARDWARE_PATH, showGateNotice } from '../lib/hardwareLayout';
 import { apiRequest, getToken } from '../lib/apiClient';
 import { useTopicVersion } from '../lib/liveSync';
 import { roleLabel, useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard, Users, Car, CreditCard, ParkingSquare, FileBarChart,
   ScrollText, AlertTriangle, Settings, Bell, LogOut, ChevronDown, ChevronRight,
-  Menu, Shield, MapPin, QrCode, Activity, UserCog
+  Menu, MapPin, QrCode, Activity, UserCog
 } from 'lucide-react';
 import { Modal, Button } from './ui';
 import { DyciLogo, PassMark } from './Brand';
@@ -28,27 +27,24 @@ interface NavItem {
 // Each expandable group exposes every page section; selection is stored in the URL.
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', icon: <LayoutDashboard size={18}/>, to: '/app/dashboard' },
+  // Admin (Phase 2): Dashboard, User Accounts, RFID Management, Parking Monitoring, Reports and Analytics,
+  // Audit Logs, Hardware and Integration, Settings. Notifications stay on the header bell.
   { label: 'User Accounts', icon: <Users size={18}/>, roles: ['admin'], children: PAGE_SECTIONS.users },
-  { label: 'Vehicle Authorization', icon: <Car size={18}/>, roles: ['admin'], children: PAGE_SECTIONS.vehicleStaff },
-  { label: 'Vehicle Verification', icon: <Car size={18}/>, roles: ['parking_staff'], children: PAGE_SECTIONS.vehicleStaff },
-  { label: 'Emergency Vehicle Release', icon: <Shield size={18}/>, roles: ['parking_staff'], to: '/app/vehicle-releases' },
   { label: 'RFID Management', icon: <CreditCard size={18}/>, roles: ['admin'], children: PAGE_SECTIONS.rfid },
-  { label: 'RFID Access Records', icon: <CreditCard size={18}/>, roles: ['parking_staff'], children: PAGE_SECTIONS.rfid },
-  { label: 'Parking Operations', icon: <ParkingSquare size={18}/>, roles: ['parking_staff'], children: PAGE_SECTIONS.parking.filter(section => section.label !== 'Availability') },
-  { label: 'Visitor Requests', icon: <QrCode size={18}/>, roles: ['admin'], children: PAGE_SECTIONS.visitors },
-  { label: 'Visitor QR Access', icon: <QrCode size={18}/>, roles: ['parking_staff'], children: PAGE_SECTIONS.visitors },
-  { label: 'Reports & Analytics', icon: <FileBarChart size={18}/>, roles: ['admin'], children: PAGE_SECTIONS.reports },
-  { label: 'Parking Layout', icon: <MapPin size={18}/>, roles: ['admin'], to: '/app/parking/layout' },
+  { label: 'RFID Access Records', icon: <CreditCard size={18}/>, roles: ['parking_staff'], to: '/app/rfid/monitor' },
+  { label: 'Parking Monitoring', icon: <ParkingSquare size={18}/>, roles: ['admin'], to: '/app/parking' },
+  { label: 'Visitor QR Access', icon: <QrCode size={18}/>, roles: ['parking_staff'], to: '/app/visitors' },
+  { label: 'Reports and Analytics', icon: <FileBarChart size={18}/>, roles: ['admin'], to: '/app/reports' },
   { label: 'Audit Logs', icon: <ScrollText size={18}/>, roles: ['admin'], to: '/app/audit' },
-  { label: 'Records & History', icon: <ScrollText size={18}/>, roles: ['admin'], children: PAGE_SECTIONS.records },
-  { label: 'Hardware & Station', icon: <Activity size={18}/>, roles: ['admin', 'parking_staff'], to: HARDWARE_PATH },
-  { label: 'System Settings', icon: <Settings size={18}/>, roles: ['admin'], to: '/app/settings' },
+  { label: 'Hardware and Integration', icon: <Activity size={18}/>, roles: ['admin'], to: HARDWARE_PATH },
+  { label: 'Hardware & Station', icon: <Activity size={18}/>, roles: ['parking_staff'], to: HARDWARE_PATH },
+  { label: 'Settings', icon: <Settings size={18}/>, roles: ['admin'], to: '/app/settings' },
   { label: 'Violations', icon: <AlertTriangle size={18}/>, roles: ['parking_staff'], to: '/app/violations' },
   { label: 'My Vehicle', icon: <Car size={18}/>, roles: ['student', 'faculty', 'employee'], children: PAGE_SECTIONS.vehicleUser },
-  { label: 'Parking Info', icon: <MapPin size={18}/>, roles: ['student', 'faculty', 'employee'], children: PAGE_SECTIONS.parking.filter(section => ['Availability', 'Parking Layout'].includes(section.label)) },
+  { label: 'Parking Info', icon: <MapPin size={18}/>, roles: ['student', 'faculty', 'employee'], to: '/app/parking/availability' },
   { label: 'Parking History', icon: <Activity size={18}/>, roles: ['student', 'faculty', 'employee'], to: '/app/my-history' },
-  { label: 'Profile', icon: <UserCog size={18}/>, to: '/app/profile' },
-  { label: 'Notifications', icon: <Bell size={18}/>, to: '/app/notifications' },
+  { label: 'Profile', icon: <UserCog size={18}/>, roles: ['parking_staff', 'student', 'faculty', 'employee', 'guest'], to: '/app/profile' },
+  { label: 'Notifications', icon: <Bell size={18}/>, roles: ['parking_staff', 'student', 'faculty', 'employee', 'guest'], to: '/app/notifications' },
 ];
 
 function SidebarItem({ item, collapsed, onExpand }: { item: NavItem; collapsed: boolean; onExpand: () => void }) {
@@ -108,7 +104,7 @@ export default function Layout({ children, navigation, profileTo = '/app/profile
   }, [pathname, notificationsVersion]);
 
   const role = user?.role ?? 'student';
-  const visibleNav = (navigation ?? NAV_ITEMS).filter(item => !item.roles || item.roles.includes(role)).map(item => ({ ...item, children: item.children?.filter(child => (!child.simulatorOnly || simulatorAvailable === true) && (!child.adminOnly || role === 'admin')) }));
+  const visibleNav = (navigation ?? NAV_ITEMS).filter(item => !item.roles || item.roles.includes(role)).map(item => ({ ...item, children: item.children?.filter(child => (!child.simulatorOnly || simulatorAvailable === true) && (!child.adminOnly || role === 'admin') && (!child.staffOnly || role === 'parking_staff')) }));
 
   const handleLogout = () => {
     logout();
@@ -132,7 +128,6 @@ export default function Layout({ children, navigation, profileTo = '/app/profile
       {/* Role badge */}
       {!collapsed && (
         <div className="px-4 py-3 border-b border-white/10">
-          <p className="text-xs text-blue-300">Signed in as</p>
           <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
           <span className="inline-block mt-1 px-2 py-0.5 bg-[#96D1F2]/20 text-[#96D1F2] text-[10px] rounded-full font-medium uppercase tracking-wide">
             {roleLabel(role)}
@@ -207,7 +202,7 @@ export default function Layout({ children, navigation, profileTo = '/app/profile
                 </span>
               )}
             </NavLink>
-            <NavLink aria-label="Profile" to={profileTo} className="min-h-11 flex min-w-0 items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors">
+            <NavLink aria-label="Profile" to={role === 'admin' && profileTo === '/app/profile' ? '/app/settings?section=profile' : profileTo} className="min-h-11 flex min-w-0 items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors">
               <div className="w-7 h-7 rounded-full bg-[#080677] text-white text-xs flex items-center justify-center font-semibold">
                 {user?.name?.[0] ?? 'U'}
               </div>
@@ -219,7 +214,6 @@ export default function Layout({ children, navigation, profileTo = '/app/profile
         {/* Page content */}
         <main ref={main} className="flex-1 min-w-0 overflow-y-auto p-4 lg:p-6">
           {showGateNotice(role, pathname) && <StaffBarrierPanel mode="notice" />}
-          {showSlotSummary(role, pathname) && <ParkingStationPanel mode="status" />}
           {children}
         </main>
       </div>
