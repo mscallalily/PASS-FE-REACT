@@ -6,11 +6,11 @@ import RegistrationForm from '../components/RegistrationForm';
 export default function RegisterPage() {
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center p-4">
+    <div className="pass-auth min-h-screen bg-[#F5F7FB] flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-3"><PassMark size="lg" /></div>
-          <h1 className="text-2xl font-bold text-[#080677]">Create Your Account</h1>
+          <h1 className="text-2xl font-bold text-[#132A4A]">Create Your Account</h1>
           <p className="text-sm text-slate-500 mt-1">Join PASS — Parking Access and Space Management System</p>
         </div>
 

@@ -140,7 +140,7 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
     {records && <Table data={records.data} columns={[
       { key: 'visitor', label: 'Visitor Name', render: (row: Visit) => <div><p>{row.visitor_name ?? '\u2014'}</p>{row.blacklisted && <Badge variant="danger">Blacklisted</Badge>}</div> },
       { key: 'vehicle', label: 'Vehicle' },
-      { key: 'plate', label: 'Plate Number', render: (row: Visit) => <span className="font-mono font-semibold text-[#080677]">{row.plate_number ?? '\u2014'}</span> },
+      { key: 'plate', label: 'Plate Number', render: (row: Visit) => <span className="font-mono font-semibold text-[#132A4A]">{row.plate_number ?? '\u2014'}</span> },
       { key: 'purpose', label: 'Reason for Visiting' },
       { key: 'date', label: 'Visit Date', render: (row: Visit) => <div>{window_(row.valid_from, row.valid_until)}{row.same_day && <div className="mt-1"><Badge variant="info">Same day</Badge></div>}</div> },
       { key: 'status', label: 'Visit Status', render: (row: Visit) => <div>{visitBadge(row)}{row.review_remarks && ['rejected', 'revoked'].includes(row.visit_status) && <p className="mt-1 text-xs text-slate-600">{row.review_remarks}</p>}</div> },
@@ -156,7 +156,7 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
       {review && review.row.request_id && <div className="min-w-0">
         <div className="min-w-0 space-y-4">
           {visitBadge(review.row)}
-          <h3 className="text-lg font-semibold text-[#080677]">{review.row.visitor_name}</h3>
+          <h3 className="text-lg font-semibold text-[#132A4A]">{review.row.visitor_name}</h3>
           <dl className="text-sm divide-y divide-slate-100">
             {[
               ['Vehicle', [review.row.plate_number, review.row.vehicle].filter(Boolean).join(' \u00b7 ')],

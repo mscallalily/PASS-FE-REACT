@@ -96,7 +96,7 @@ export default function AdminDashboardCharts() {
       <div className="flex flex-wrap items-end gap-3">
         <div role="group" aria-label="Period" className="flex gap-1 rounded-xl bg-slate-100 p-1">
           {PERIODS.map(([value, label]) => <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}
-            className={'min-h-9 rounded-lg px-3 text-sm ' + (period === value ? 'bg-white font-semibold text-[#080677] shadow-sm' : 'text-slate-500')}>{label}</button>)}
+            className={'min-h-9 rounded-lg px-3 text-sm ' + (period === value ? 'bg-white font-semibold text-[#132A4A] shadow-sm' : 'text-slate-500')}>{label}</button>)}
         </div>
         <label className="text-xs text-slate-500">From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} className="ml-2 min-h-9 rounded-lg border border-slate-200 px-2 text-sm text-slate-700" /></label>
         <label className="text-xs text-slate-500">To<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} className="ml-2 min-h-9 rounded-lg border border-slate-200 px-2 text-sm text-slate-700" /></label>

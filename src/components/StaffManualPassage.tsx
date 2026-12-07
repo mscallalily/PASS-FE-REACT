@@ -90,7 +90,7 @@ export default function StaffManualPassage({ vehicle, onClose, onChange }: { veh
     <div className="space-y-4">
       <div className="text-sm text-slate-600">
         {vehicle.name && <p className="font-semibold text-slate-800">{vehicle.name}</p>}
-        <p>{vehicle.vehicle} <strong className="text-[#080677]">{vehicle.plate}</strong></p>
+        <p>{vehicle.vehicle} <strong className="text-[#132A4A]">{vehicle.plate}</strong></p>
       </div>
       {!result && !passage && <>
         <Select label="Manual access reason" value={reason} onChange={event => setReason(event.target.value)} disabled={busy}>

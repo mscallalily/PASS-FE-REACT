@@ -261,13 +261,13 @@ export default function RfidInventoryPanel() {
               <input id="rfid-inventory-scan" ref={field} onKeyDown={onReaderKey} onFocus={() => setListening(true)} onBlur={() => setListening(false)}
                 autoComplete="off" spellCheck={false} disabled={busy} aria-describedby="rfid-inventory-scan-help"
                 placeholder={listening ? 'Listening… present one sticker' : 'Press Start scanning, then present a sticker'}
-                className={`w-full min-h-11 rounded-lg border px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#080677] ${listening ? 'border-[#080677] bg-[#F4F7FB]' : 'border-slate-300'}`} />
+                className={`w-full min-h-11 rounded-lg border px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#132A4A] ${listening ? 'border-[#132A4A] bg-[#F5F7FB]' : 'border-slate-300'}`} />
             </div>
             <Button onClick={startScanning} disabled={busy}><ScanLine size={16} className="mr-2 inline" />{listening ? 'Listening…' : 'Start scanning'}</Button>
           </div>
           <p id="rfid-inventory-scan-help" className="text-xs text-slate-500">Keep only one sticker in range and pause the gate reader before scanning here.</p>
           {read && <div className="rounded-xl border border-slate-200 p-4 space-y-3" aria-live="polite">
-            <div><p className="text-xs uppercase tracking-wide text-slate-400">EPC read from the sticker</p><p className="mt-1 break-all font-mono text-lg font-bold text-[#080677]">{read}</p></div>
+            <div><p className="text-xs uppercase tracking-wide text-slate-400">EPC read from the sticker</p><p className="mt-1 break-all font-mono text-lg font-bold text-[#132A4A]">{read}</p></div>
             <div className="flex flex-wrap gap-2"><Button onClick={() => register(read, 'reader')} disabled={busy}>{busy ? 'Registering…' : 'Register sticker'}</Button><Button variant="outline" onClick={() => { setRead(null); field.current?.focus(); }} disabled={busy}>Discard</Button></div>
           </div>}
         </div>}

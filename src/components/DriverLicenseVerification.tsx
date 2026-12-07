@@ -30,6 +30,7 @@ export default function DriverLicenseVerification(props: { variant?: 'web' | 'mo
 }
 
 function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { variant?: 'web' | 'mobile'; owner?: string; signup?: boolean }) {
+  const fieldId = React.useId();
   const { status, license, loading, error: loadError, submit, retry, refresh } = useLicense();
   const [updating, setUpdating] = useState(false), [updateMessage, setUpdateMessage] = useState('');
   const m = variant === 'mobile';
@@ -176,7 +177,7 @@ function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { 
 
       {showForm && (
         <div className={`${m ? '' : 'bg-white border border-slate-100 rounded-2xl p-5'} space-y-4`}>
-          <h3 className="font-semibold text-[#080677]">{status === 'needs_correction' ? 'Resubmit driver’s license' : 'Submit driver’s license'}</h3>
+          <h3 className="font-semibold text-[#132A4A]">{status === 'needs_correction' ? 'Resubmit driver’s license' : 'Submit driver’s license'}</h3>
           <p className="text-sm text-slate-600">{signup ? 'Upload a new photo and enter the license number and expiry date printed on the card.' : 'Start with a photo of the front of your license. The license number and expiry date are read from it for you to check.'}</p>
           <FileUpload label="1. Driver's License (front)" file={file} error={errors.file} accept={IMAGE_ACCEPT} capture preview disabled={submitting}
             prepare={fitPhotoForUpload} onChange={choosePhoto}
@@ -185,20 +186,20 @@ function LegacyDriverLicenseVerification({ variant = 'web', signup = false }: { 
           {file && <>
             <p className="text-sm font-medium text-slate-700">2. Check the details</p>
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1.5">License Number</label>
-              <input value={licenseNo} onChange={e => editField('licenseNo', e.target.value)} placeholder="N01-23-456789" className={inputCls('licenseNo', 'license_number')} disabled={submitting} />
+              <label htmlFor={`${fieldId}-number`} className="text-sm font-medium text-slate-700 block mb-1.5">License Number</label>
+              <input id={`${fieldId}-number`} aria-invalid={!!errors.licenseNo} value={licenseNo} onChange={e => editField('licenseNo', e.target.value)} placeholder="N01-23-456789" className={inputCls('licenseNo', 'license_number')} disabled={submitting} />
               {errors.licenseNo ? <p className="text-xs text-red-500 mt-1">{errors.licenseNo}</p> : flagNote('license_number') && <p className="text-xs text-amber-700 mt-1">{flagNote('license_number')}</p>}
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1.5">Expiry Date</label>
-              <input type="date" value={expiry} onChange={e => editField('expiry', e.target.value)} className={inputCls('expiry', 'expiry_date')} disabled={submitting} />
+              <label htmlFor={`${fieldId}-expiry`} className="text-sm font-medium text-slate-700 block mb-1.5">Expiry Date</label>
+              <input id={`${fieldId}-expiry`} aria-invalid={!!errors.expiry} type="date" value={expiry} onChange={e => editField('expiry', e.target.value)} className={inputCls('expiry', 'expiry_date')} disabled={submitting} />
               {errors.expiry ? <p className="text-xs text-red-500 mt-1">{errors.expiry}</p> : flagNote('expiry_date') && <p className="text-xs text-amber-700 mt-1">{flagNote('expiry_date')}</p>}
             </div>
           </>}
           <p className="text-xs text-slate-500">Photograph the full front of the license, flat and in focus; minor shadows or an imperfect background are fine. Your registered name, the license number and the expiry are checked again automatically when you submit.</p>
           {formMessage && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{formMessage}</p>}
           <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={handleSubmit} disabled={submitting || cooldown > 0} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] text-white font-semibold hover:bg-[#1D4ED8] transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed">
+            <button type="button" onClick={handleSubmit} disabled={submitting || cooldown > 0} data-variant="primary" className="pass-button flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] text-white font-semibold hover:bg-[#1D4ED8] transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               {cooldown ? `Try again in ${cooldown}s` : submitting ? 'Submitting...' : 'Submit for Verification'}
             </button>

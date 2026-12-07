@@ -15,7 +15,7 @@ const FEATURES = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white font-['Inter']">
+    <div className="pass-public min-h-screen bg-white font-['Inter']">
       {/* Nav */}
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-blue-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
@@ -28,10 +28,10 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-2">
             <Link to="/login" className="px-4 py-2 text-sm font-medium text-[#2563EB] hover:bg-blue-50 rounded-lg transition-colors">Sign In</Link>
-            <Link to="/register" className="px-4 py-2 text-sm font-medium bg-[#080677] text-white rounded-lg hover:bg-[#0a0a99] transition-colors">Register</Link>
+            <Link to="/register" className="px-4 py-2 text-sm font-medium bg-[#132A4A] text-white rounded-lg hover:bg-[#1D4ED8] transition-colors">Register</Link>
             <Link
               to="/mobile"
-              className="hidden sm:flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-[#080677] text-white rounded-lg hover:bg-[#0F2E56] transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-[#132A4A] text-white rounded-lg hover:bg-[#0F2E56] transition-colors"
             >
               <Smartphone size={15} />
               Mobile Access
@@ -46,7 +46,7 @@ export default function LandingPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
               <GoldRule className="mb-5" />
-              <p className="text-[#96D1F2] text-sm font-medium mb-3">Dr. Yanga&apos;s Colleges, Inc.</p>
+              <p className="text-[#BFDBFE] text-sm font-medium mb-3">Dr. Yanga&apos;s Colleges, Inc.</p>
               <h1 className="text-4xl lg:text-5xl font-bold leading-tight mb-5">
                 Parking Access and Space Management System
               </h1>
@@ -54,7 +54,7 @@ export default function LandingPage() {
                 PASS supports DYCI parking access and space management with RFID credentials for regular users, parking availability, temporary visitor QR passes, and role-based administration.
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link to="/register" className="flex items-center gap-2 px-6 py-3 bg-[#96D1F2] text-[#080677] font-bold rounded-lg hover:bg-[#b4def6] transition-colors">
+                <Link to="/register" className="flex items-center gap-2 px-6 py-3 bg-[#BFDBFE] text-[#132A4A] font-bold rounded-lg hover:bg-[#b4def6] transition-colors">
                   Register Now <ChevronRight size={18} />
                 </Link>
                 <Link to="/login" className="flex items-center gap-2 px-6 py-3 bg-white/10 border border-white/30 text-white font-medium rounded-xl hover:bg-white/20 transition-colors">
@@ -66,11 +66,11 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="rounded-3xl border border-white/20 bg-white/10 backdrop-blur p-6 sm:p-8">
-              <div className="flex items-center gap-3 text-[#96D1F2] mb-5"><ParkingSquare size={28} /><span className="text-sm font-semibold">PASS Parking Overview</span></div>
+              <div className="flex items-center gap-3 text-[#BFDBFE] mb-5"><ParkingSquare size={28} /><span className="text-sm font-semibold">PASS Parking Overview</span></div>
               <h2 className="text-2xl font-bold mb-3">Plan your campus visit</h2>
               <p className="text-blue-100 leading-relaxed">Sign in to see the parking layout and current availability for cars and motorcycles.</p>
-              <div className="grid grid-cols-2 gap-3 my-6">{['Car parking', 'Motorcycle parking'].map(label => <div key={label} className="rounded-xl bg-white/10 p-4 text-sm font-medium"><MapPin size={20} className="mb-2 text-[#96D1F2]" />{label}</div>)}</div>
-              <Link to="/login" className="inline-flex items-center gap-2 rounded-xl bg-[#96D1F2] px-5 py-3 font-bold text-[#080677]">View parking availability <ChevronRight size={17} /></Link>
+              <div className="grid grid-cols-2 gap-3 my-6">{['Car parking', 'Motorcycle parking'].map(label => <div key={label} className="rounded-xl bg-white/10 p-4 text-sm font-medium"><MapPin size={20} className="mb-2 text-[#BFDBFE]" />{label}</div>)}</div>
+              <Link to="/login" className="inline-flex items-center gap-2 rounded-xl bg-[#BFDBFE] px-5 py-3 font-bold text-[#132A4A]">View parking availability <ChevronRight size={17} /></Link>
               <p className="text-xs text-blue-200 mt-4">Live availability is available to signed-in accounts.</p>
             </div>
           </div>
@@ -81,16 +81,16 @@ export default function LandingPage() {
       <section id="features" className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold text-[#080677] mb-3">Everything You Need to Manage Campus Parking</h2>
+            <h2 className="text-3xl font-bold text-[#132A4A] mb-3">Everything You Need to Manage Campus Parking</h2>
             <p className="text-slate-500 max-w-xl mx-auto">PASS combines RFID access control, real-time monitoring, and digital visitor management in one integrated platform.</p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map(f => (
-              <div key={f.title} className="p-6 bg-[#F4F7FB] rounded-2xl border border-blue-100 hover:border-[#2563EB] hover:shadow-md transition-all">
+              <div key={f.title} className="p-6 bg-[#F5F7FB] rounded-2xl border border-blue-100 hover:border-[#2563EB] hover:shadow-md transition-all">
                 <div className="w-12 h-12 bg-[#2563EB]/10 text-[#2563EB] rounded-xl flex items-center justify-center mb-4">
                   {f.icon}
                 </div>
-                <h3 className="font-semibold text-[#080677] mb-2">{f.title}</h3>
+                <h3 className="font-semibold text-[#132A4A] mb-2">{f.title}</h3>
                 <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
               </div>
             ))}
@@ -99,16 +99,16 @@ export default function LandingPage() {
       </section>
 
       {/* Parking Availability Preview */}
-      <section id="parking" className="py-20 bg-[#F4F7FB]">
+      <section id="parking" className="py-20 bg-[#F5F7FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-3xl font-bold text-[#080677] mb-4">Find your way around campus parking</h2>
+              <h2 className="text-3xl font-bold text-[#132A4A] mb-4">Find your way around campus parking</h2>
               <p className="text-slate-500 mb-6 leading-relaxed">View the same parking layout in plan or 3D after signing in. Check availability for the car and motorcycle areas before you travel.</p>
               <div className="space-y-3 mb-6">{['A shared Main Entrance / Exit', 'Separate car and motorcycle parking areas', 'Visitor requests and temporary QR passes'].map(label => <p key={label} className="flex items-center gap-3 rounded-xl border border-blue-100 bg-white p-4 text-sm text-slate-600"><CheckCircle size={18} className="shrink-0 text-[#2563EB]" />{label}</p>)}</div>
-              <Link to="/login" className="inline-flex items-center gap-2 rounded-xl bg-[#080677] px-5 py-3 text-sm font-semibold text-white">Sign in to view the parking map <ChevronRight size={16} /></Link>
+              <Link to="/login" className="inline-flex items-center gap-2 rounded-xl bg-[#132A4A] px-5 py-3 text-sm font-semibold text-white">Sign in to view the parking map <ChevronRight size={16} /></Link>
             </div>
-            <div id="about" className="bg-[#080677] rounded-3xl p-8 text-white">
+            <div id="about" className="bg-[#132A4A] rounded-3xl p-8 text-white">
               <Shield size={40} className="text-[#38BDF8] mb-5" />
               <h3 className="text-2xl font-bold mb-3">About PASS</h3>
               <p className="text-blue-100 leading-relaxed mb-5">
@@ -128,14 +128,14 @@ export default function LandingPage() {
       </section>
 
       {/* Mobile Access CTA */}
-      <section className="py-16 bg-[#080677] text-white">
+      <section className="py-16 bg-[#132A4A] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <Smartphone size={48} className="mx-auto mb-5 text-[#38BDF8]" />
           <h2 className="text-3xl font-bold mb-3">PASS on Your Phone</h2>
           <p className="text-blue-100 mb-8 max-w-lg mx-auto">Check parking availability, view your parking history and manage your profile from your phone.</p>
           <Link
             to="/mobile"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#96D1F2] hover:bg-[#b4def6] text-[#080677] font-bold rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#BFDBFE] hover:bg-[#b4def6] text-[#132A4A] font-bold rounded-lg transition-colors"
           >
             <Smartphone size={22} />
             Open Mobile Access
@@ -145,12 +145,12 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="bg-[#080677] text-blue-100 py-10">
+      <footer id="contact" className="bg-[#132A4A] text-blue-100 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid md:grid-cols-3 gap-10 mb-8">
             <div className="space-y-3">
               <DyciLogo onDark className="h-12" />
-              <p className="text-sm leading-relaxed text-[#96D1F2]">Parking Access and Space Management System (PASS)</p>
+              <p className="text-sm leading-relaxed text-[#BFDBFE]">Parking Access and Space Management System (PASS)</p>
             </div>
             <div>
               <h4 className="font-semibold text-white mb-3">Quick Links</h4>

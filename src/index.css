@@ -1,13 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import 'tailwindcss';
+@import './styles/design-system.css';
 
 @theme {
-  --color-navy: #080677;
+  --color-navy: #132A4A;
   --color-royal: #2563EB;
-  --color-sky: #96D1F2;
-  --color-bgblue: #F4F7FB;
+  --color-sky: #BFDBFE;
+  --color-bgblue: #F5F7FB;
   --color-gold: #D4A72C;
-  --color-skyblue: #96D1F2;
+  --color-skyblue: #BFDBFE;
+  --color-slate-400: #64748b;
 }
 
 * { box-sizing: border-box; }
@@ -17,12 +19,13 @@ html {
 }
 
 body {
-  background-color: #F4F7FB;
+  background-color: #F5F7FB;
   color: #0F172A;
 }
 
 h1, h2, h3 {
-  font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }

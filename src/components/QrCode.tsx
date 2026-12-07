@@ -17,7 +17,7 @@ export default function QrCode({ value, size = 240, className = '', label = 'Vis
   useEffect(() => {
     let cancelled = false;
     setFailed(false);
-    QRCode.toDataURL(value, { errorCorrectionLevel: 'M', margin: 2, width: size * 2, color: { dark: '#080677', light: '#FFFFFF' } })
+    QRCode.toDataURL(value, { errorCorrectionLevel: 'M', margin: 2, width: size * 2, color: { dark: '#132A4A', light: '#FFFFFF' } })
       .then(url => { if (!cancelled) setSrc(url); })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };

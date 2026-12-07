@@ -175,7 +175,7 @@ export function ZoomControls({ onZoomIn, onZoomOut, onReset, children }: {
         { icon: <Maximize2 size={16} />, label: 'Show whole site', onClick: onReset },
       ].map(b => (
         <button key={b.label} type="button" onClick={b.onClick} aria-label={b.label} title={b.label}
-          className="w-9 h-9 rounded-lg bg-white/95 border border-slate-200 shadow-sm flex items-center justify-center text-[#080677] hover:bg-blue-50">
+          className="w-9 h-9 rounded-lg bg-white/95 border border-slate-200 shadow-sm flex items-center justify-center text-[#132A4A] hover:bg-blue-50">
           {b.icon}
         </button>
       ))}
@@ -289,7 +289,7 @@ export default function ParkingMap({ data, highlight, onSelect, focusArea, showM
         {/* Area titles and dimensions */}
         {g.areas.map(a => (
           <text key={a.area} transform={`translate(${a.label_at[0]} ${a.label_at[1]}) rotate(${a.label_angle})`}
-            textAnchor="middle" fontSize={6.5} fontWeight={800} fill="#080677" stroke="#FFFFFF" strokeWidth={1.6} paintOrder="stroke">{a.label}</text>
+            textAnchor="middle" fontSize={6.5} fontWeight={800} fill="#132A4A" stroke="#FFFFFF" strokeWidth={1.6} paintOrder="stroke">{a.label}</text>
         ))}
         {showMeasurements && g.dimensions.map(d => (
           <text key={d.text} transform={`translate(${d.at[0]} ${d.at[1]}) rotate(${d.angle})`}
@@ -325,7 +325,7 @@ export default function ParkingMap({ data, highlight, onSelect, focusArea, showM
               role="button" tabIndex={0} aria-label={slotLabel(s)}
               onClick={() => select(s)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(s); } }}
-              className="cursor-pointer focus:outline-none [&:focus>rect.slot]:stroke-[#080677] [&:focus>rect.slot]:stroke-[1.2] hover:opacity-85">
+              className="cursor-pointer focus:outline-none [&:focus>rect.slot]:stroke-[#132A4A] [&:focus>rect.slot]:stroke-[1.2] hover:opacity-85">
               <title>{slotLabel(s)}</title>
               {highlighted && (
                 <rect x={-w / 2 - 2} y={-h / 2 - 2} width={w + 4} height={h + 4} rx={1.5} fill="none" stroke="#2563EB" strokeWidth={1.4}>
@@ -365,14 +365,14 @@ export default function ParkingMap({ data, highlight, onSelect, focusArea, showM
 
         {/* The single shared Main Entrance / Exit */}
         <g>
-          <line x1={g.gate.at[0]} y1={g.gate.at[1]} x2={g.gate.label_at[0] - 6} y2={g.gate.label_at[1] + 8} stroke="#080677" strokeWidth={0.6} />
+          <line x1={g.gate.at[0]} y1={g.gate.at[1]} x2={g.gate.label_at[0] - 6} y2={g.gate.label_at[1] + 8} stroke="#132A4A" strokeWidth={0.6} />
           <g transform={`translate(${g.gate.at[0]} ${g.gate.at[1]}) rotate(${g.gate.angle + 90})`}>
-            <rect x={-13} y={-2} width={26} height={4} rx={1} fill="#080677" />
+            <rect x={-13} y={-2} width={26} height={4} rx={1} fill="#132A4A" />
             <circle cx={-13} cy={0} r={2.2} fill="#16A34A" />
             <circle cx={13} cy={0} r={2.2} fill="#16A34A" />
           </g>
           <g transform={`translate(${g.gate.label_at[0]} ${g.gate.label_at[1]})`}>
-            <rect x={-6} y={-8} width={118} height={21} rx={3} fill="#080677" />
+            <rect x={-6} y={-8} width={118} height={21} rx={3} fill="#132A4A" />
             <text x={0} y={1} fontSize={6.5} fontWeight={800} fill="#FFFFFF">{g.gate.label}</text>
             <text x={0} y={9} fontSize={4.2} fill="#BFDBFE">{g.gate.sublabel}</text>
           </g>

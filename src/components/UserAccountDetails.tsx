@@ -27,7 +27,7 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="rounded-xl border border-slate-100 p-4"><h3 className="mb-2 font-semibold text-[#080677]">{title}</h3>{children}</section>;
+  return <section className="rounded-xl border border-slate-100 p-4"><h3 className="mb-2 font-semibold text-[#132A4A]">{title}</h3>{children}</section>;
 }
 
 /** One authorized file at a time, loaded on request and released when replaced or closed. */

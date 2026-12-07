@@ -8,7 +8,7 @@ export default function StaffBarrierPanel({ mode = 'full' }: { mode?: 'full' | '
   useEffect(() => { setReviewed(false); }, [state.reviewing]);
   if (mode === 'notice' && !state.notice && !state.busy && !state.pending && !state.reviewing) return null;
   return <section aria-label="Automatic boom barrier" className="mb-5 min-w-0 rounded-xl border border-blue-200 bg-white p-4 space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-[#080677]">Gate Action Status</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-[#132A4A]">Gate Action Status</h2>
       {mode === 'notice' && !state.busy && !state.pending && !state.reviewing && <button type="button" onClick={() => staffBarrier.dismiss()} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm">Dismiss notice</button>}
     </div>
     <p role="status" className="break-words text-sm text-slate-700">{state.message}</p>

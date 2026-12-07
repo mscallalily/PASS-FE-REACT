@@ -73,15 +73,15 @@ export default function GuestRegisterPage() {
     }
   };
   if (submitted) {
-    return <div className="min-h-screen bg-slate-50 p-6 flex items-center"><EmailCodeVerification initialEmail={form.email.trim()} notice={verificationMessage} /></div>;
+    return <div className="pass-auth min-h-screen bg-slate-50 p-6 flex items-center"><EmailCodeVerification initialEmail={form.email.trim()} notice={verificationMessage} /></div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center p-4">
+    <div className="pass-auth min-h-screen bg-[#F5F7FB] flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-3"><BrandLockup /></div>
-          <h1 className="text-2xl font-bold text-[#080677]">Guest Registration</h1>
+          <h1 className="text-2xl font-bold text-[#132A4A]">Guest Registration</h1>
           <p className="text-sm text-slate-500 mt-1">Create a guest account before submitting a visitor parking request</p>
         </div>
 
@@ -95,10 +95,10 @@ export default function GuestRegisterPage() {
           </div>
         </div>
 
-        <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg border border-blue-100 p-8 space-y-5">
+        <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg border border-slate-200 p-5 sm:p-8 space-y-5">
           {/* Personal Info */}
           <div>
-            <h3 className="font-semibold text-[#080677] flex items-center gap-2 mb-4"><User size={16} /> Personal Information</h3>
+            <h3 className="font-semibold text-[#132A4A] flex items-center gap-2 mb-4"><User size={16} /> Personal Information</h3>
             <div className="space-y-4">
               {(['first_name', 'middle_name', 'last_name'] as const).map((key, i) => <div key={key}>
                 <label htmlFor={'guest-' + key} className="text-sm font-medium text-slate-700 block mb-1.5">{['First Name', 'Middle Name (optional)', 'Last Name'][i]}{i !== 1 && <span className="text-red-500"> *</span>}</label>
@@ -107,33 +107,33 @@ export default function GuestRegisterPage() {
                 {errors[key] && <p className="text-xs text-red-500 mt-1">{errors[key]}</p>}
               </div>)}
               <div>
-                <label className="text-sm font-medium text-slate-700 block mb-1.5">Email Address <span className="text-red-500">*</span></label>
-                <input aria-label="Email Address" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="juan@email.com"
+                <label htmlFor="guest-register-email" className="text-sm font-medium text-slate-700 block mb-1.5">Email Address <span className="text-red-500">*</span></label>
+                <input id="guest-register-email" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'guest-register-email-error' : undefined} aria-label="Email Address" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="juan@email.com"
                   className={`w-full border ${errors.email ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
-                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
+                {errors.email && <p id="guest-register-email-error" role="alert" className="text-xs text-red-500 mt-1">{errors.email}</p>}
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 block mb-1.5">Contact Number <span className="text-red-500">*</span></label>
-                <input aria-label="Contact Number" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="09XX XXX XXXX"
+                <label htmlFor="guest-register-phone" className="text-sm font-medium text-slate-700 block mb-1.5">Contact Number <span className="text-red-500">*</span></label>
+                <input id="guest-register-phone" aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'guest-register-phone-error' : undefined} aria-label="Contact Number" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="09XX XXX XXXX"
                   className={`w-full border ${errors.phone ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
-                {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
+                {errors.phone && <p id="guest-register-phone-error" role="alert" className="text-xs text-red-500 mt-1">{errors.phone}</p>}
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 block mb-1.5">Password <span className="text-red-500">*</span></label>
+                <label htmlFor="guest-register-password" className="text-sm font-medium text-slate-700 block mb-1.5">Password <span className="text-red-500">*</span></label>
                 <div className="relative">
-                  <input aria-label="Password" type={showPwd ? 'text' : 'password'} value={form.password} onChange={e => set('password', e.target.value)} placeholder="At least 8 characters, letters and numbers"
+                  <input id="guest-register-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? 'guest-register-password-error' : undefined} aria-label="Password" type={showPwd ? 'text' : 'password'} value={form.password} onChange={e => set('password', e.target.value)} placeholder="At least 8 characters, letters and numbers"
                     className={`w-full border ${errors.password ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm pr-12 focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
-                  <button type="button" onClick={() => setShowPwd(v => !v)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+                  <button type="button" aria-label={showPwd ? 'Hide password' : 'Show password'} aria-pressed={showPwd} onClick={() => setShowPwd(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-slate-500">
                     {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-                {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
+                {errors.password && <p id="guest-register-password-error" role="alert" className="text-xs text-red-500 mt-1">{errors.password}</p>}
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 block mb-1.5">Confirm Password <span className="text-red-500">*</span></label>
-                <input aria-label="Confirm Password" type="password" value={form.confirmPwd} onChange={e => set('confirmPwd', e.target.value)} placeholder="Repeat password"
+                <label htmlFor="guest-register-confirmPwd" className="text-sm font-medium text-slate-700 block mb-1.5">Confirm Password <span className="text-red-500">*</span></label>
+                <input id="guest-register-confirmPwd" aria-invalid={!!errors.confirmPwd} aria-describedby={errors.confirmPwd ? 'guest-register-confirmPwd-error' : undefined} aria-label="Confirm Password" type="password" value={form.confirmPwd} onChange={e => set('confirmPwd', e.target.value)} placeholder="Repeat password"
                   className={`w-full border ${errors.confirmPwd ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
-                {errors.confirmPwd && <p className="text-xs text-red-500 mt-1">{errors.confirmPwd}</p>}
+                {errors.confirmPwd && <p id="guest-register-confirmPwd-error" role="alert" className="text-xs text-red-500 mt-1">{errors.confirmPwd}</p>}
               </div>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default function GuestRegisterPage() {
           {errors.agree && <p className="text-xs text-red-500">{errors.agree}</p>}
           {serverError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3" role="alert">{serverError}</p>}
           <button type="submit" disabled={!form.agree || busy}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-[#2563EB] text-white font-semibold rounded-xl hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            data-variant="primary" className="pass-button w-full flex items-center justify-center gap-2 py-3 bg-[#2563EB] text-white font-semibold rounded-xl hover:bg-[#1D4ED8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             <ChevronRight size={18} />
             {busy ? 'Creating account…' : 'Create Guest Account'}
           </button>
