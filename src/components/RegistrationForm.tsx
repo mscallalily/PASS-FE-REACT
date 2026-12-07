@@ -1,3 +1,4 @@
+import DocumentAssistancePanel, { type AssistanceReport } from "./DocumentAssistancePanel";
 import { validateFile, IMAGE_ACCEPT } from './FileUpload';
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RefreshCw, ShieldCheck, Smartphone, Camera } from 'lucide-react';
