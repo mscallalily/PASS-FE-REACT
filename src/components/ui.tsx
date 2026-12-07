@@ -2,7 +2,7 @@ import React, { ReactNode, useState } from 'react';
 import { useDialogFocus } from './useDialogFocus';
 import '../styles/operations-ui.css';
 import { Link } from 'react-router-dom';
-import { X, CheckCircle, AlertTriangle, Info, XCircle, Search, ArrowLeft } from 'lucide-react';
+import { X, CheckCircle, AlertTriangle, Info, XCircle, Search, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 // Badge
 type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'default' | 'purple';
@@ -72,6 +72,50 @@ export function Input({ label, error, hint, className = '', ...props }: React.In
         className={`w-full min-w-0 min-h-11 border ${error ? 'border-red-400' : 'border-slate-200'} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
       />
       {hint && <p id={id + '-hint'} className="text-xs text-slate-500">{hint}</p>}
+      {error && <p id={id + '-error'} role="alert" className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+// Philippine mobile number (09XXXXXXXXX), kept as a string so the leading zero stays.
+export const MOBILE_MESSAGE = 'Mobile number must contain 11 digits.';
+export const isMobileNumber = (value: string) => /^09\d{9}$/.test(value);
+/** Digits only, at most 11; +63 9XX… (the same number in international form) becomes 09XX…. */
+export function mobileDigits(value: string): string {
+  const compact = value.replace(/[^\d+]/g, '');
+  const local = /^\+639/.test(compact) ? '0' + compact.slice(3) : compact;
+  return local.replace(/\D/g, '').slice(0, 11);
+}
+/** Typed and pasted input is reduced to at most 11 digits; a paste replaces the field so a long number is not cut mid-way. */
+export function MobileInput({ value, onValueChange, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & { label?: string; error?: string; hint?: string; value: string; onValueChange: (value: string) => void }) {
+  return <Input {...props} type="tel" inputMode="numeric" autoComplete={props.autoComplete ?? 'tel'} maxLength={11} pattern="09[0-9]{9}" title={MOBILE_MESSAGE}
+    placeholder={props.placeholder ?? '09XXXXXXXXX'} value={mobileDigits(value)}
+    onChange={event => onValueChange(mobileDigits(event.target.value))}
+    onPaste={event => { event.preventDefault(); onValueChange(mobileDigits(event.clipboardData.getData('text'))); }} />;
+}
+
+// Password input: hidden by default; Eye shows it, EyeOff hides it. Each field has its own control.
+export function PasswordInput({ label, error, className = '', ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; error?: string }) {
+  const [shown, setShown] = useState(false);
+  const generatedId = React.useId(), id = props.id || generatedId;
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}{props.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>
+      <div className="relative">
+        <input
+          {...props}
+          id={id}
+          type={shown ? 'text' : 'password'}
+          aria-invalid={error ? true : props['aria-invalid']}
+          aria-describedby={[props['aria-describedby'], error ? id + '-error' : null].filter(Boolean).join(' ') || undefined}
+          className={`w-full min-w-0 min-h-11 border ${error ? 'border-red-400' : 'border-slate-200'} rounded-lg pl-3 pr-12 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white [&::-ms-reveal]:hidden ${className}`}
+        />
+        <button type="button" onClick={() => setShown(value => !value)} disabled={props.disabled}
+          aria-label={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`} aria-pressed={shown} aria-controls={id}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50">
+          {shown ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+        </button>
+      </div>
       {error && <p id={id + '-error'} role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );

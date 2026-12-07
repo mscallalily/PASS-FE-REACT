@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MailPlus, RefreshCw } from 'lucide-react';
 import { apiRequest } from '../lib/apiClient';
-import { Button, Input, Modal, Select } from './ui';
+import { Button, Input, Modal, Select, MobileInput } from './ui';
 import type { AccountSetupState } from './PrivilegedAccountSetup';
 
 const EMPTY = { first_name: '', middle_name: '', last_name: '', email: '', role: 'parking_staff', contact_number: '' };
@@ -32,10 +32,10 @@ export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { ope
         <Input label="Middle name (optional)" aria-label="Middle name (optional)" value={form.middle_name} maxLength={100} disabled={busy} autoComplete="additional-name" onChange={e => field('middle_name', e.target.value)} />
         <Input label="Last name" aria-label="Surname" value={form.last_name} maxLength={100} required disabled={busy} autoComplete="family-name" onChange={e => field('last_name', e.target.value)} />
       </div>
-      <Select label="Account role" aria-label="Account role" value={form.role} disabled={busy} onChange={e => field('role', e.target.value)}><option value="parking_staff">Parking Staff</option><option value="admin">Administrator</option></Select>
+      <Select label="Account role" aria-label="Account role" required value={form.role} disabled={busy} onChange={e => field('role', e.target.value)}><option value="parking_staff">Parking Staff</option><option value="admin">Administrator</option></Select>
       <p className="text-sm text-slate-600"><span className="font-medium text-slate-700">Account ID:</span> Automatically generated ({form.role === 'admin' ? 'ADM-######' : 'PST-######'})</p>
       <Input label="Email address" aria-label="Email address" type="email" value={form.email} required maxLength={255} disabled={busy} autoComplete="email" onChange={e => field('email', e.target.value)} />
-      <Input label="Contact number (optional)" aria-label="Contact number (optional)" type="tel" value={form.contact_number} disabled={busy} maxLength={13} placeholder="09XXXXXXXXX" onChange={e => field('contact_number', e.target.value)} />
+      <MobileInput label="Mobile number (optional)" aria-label="Contact number (optional)" value={form.contact_number} disabled={busy} onValueChange={value => field('contact_number', value)} />
       <p className="text-xs text-slate-500">Confirm the recipient&apos;s email and role before sending. Administrators can manage accounts and system settings.</p>
       <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2"><Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? 'Creating invitation…' : 'Create & email invitation'}</Button></div>
     </form>

@@ -2,6 +2,10 @@
 
 This is the PASS web app (React + Vite) for the Laravel API in `pass-fe-laravel`.
 
+## Visitor approval by Parking Staff (2026-12-07)
+- A New Visit Request is always **Pending** after OCR; the visitor sees "Awaiting Parking Staff approval." and no QR pass until Parking Staff approve. Rejections show the reason.
+- **Visitor QR Access** (Staff): filters All / Pending / Approved / Active / Completed / Rejected / Expired; columns Visitor Name, Purpose of Visit, Visit Date and Arrival, Vehicle, Plate Number, Driver, Passengers, Documents (Validated / Incomplete, no images), Status, Actions (View Details, Approve, Reject). New requests notify Parking Staff. Approval re-checks license and OR/CR validity for the visit and refuses a second approval or pass. No Admin approval tab.
+
 ## Final Admin refinement (2026-12-05)
 - **All Users** holds license details (number, expiry, document status, preview, restrictions, correction note); the Admin License Verification tab is gone and its old links open All Users.
 - **RFID Inventory:** four cards — Cards Available, To Hand Over, Issued, Inactive Stickers. To Hand Over counts registered, eligible vehicles without a sticker; its list (User Name, Vehicle, Plate Number, Action) uses the existing scan dialog for Assign RFID. The separate Registered stickers table was removed; sticker enrollment stays.

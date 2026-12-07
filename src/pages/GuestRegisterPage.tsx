@@ -3,13 +3,15 @@ import EmailCodeVerification from '../components/EmailCodeVerification';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLockup } from '../components/Brand';
-import { Shield, Check, User, Eye, EyeOff, Info, ChevronRight } from 'lucide-react';
+import { Shield, Check, User, Eye, EyeOff, ChevronRight } from 'lucide-react';
+import { isMobileNumber, mobileDigits, MOBILE_MESSAGE } from '../components/ui';
 
 export default function GuestRegisterPage() {
   const navigate = useNavigate();
   const [submitted, setSubmitted] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState('');
   const [showPwd, setShowPwd] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [form, setForm] = useState({
     first_name: '', middle_name: '', last_name: '', email: '', phone: '', password: '', confirmPwd: '',
     agree: false,
@@ -27,7 +29,7 @@ export default function GuestRegisterPage() {
     if (!form.first_name.trim()) e.first_name = 'First name is required';
     if (!form.last_name.trim()) e.last_name = 'Last name is required';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Valid email is required';
-    if (!/^(\+63|0)9\d{9}$/.test(form.phone.replace(/[\s-]/g, ''))) e.phone = 'Enter a mobile number like 09171234567';
+    if (!isMobileNumber(mobileDigits(form.phone))) e.phone = MOBILE_MESSAGE;
     if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) e.password = 'Use at least 8 characters with letters and numbers';
     if (form.password !== form.confirmPwd) e.confirmPwd = 'Passwords do not match';
     setErrors(e);
@@ -88,13 +90,6 @@ export default function GuestRegisterPage() {
         <p className="mb-5 text-sm text-center"><Link to="/verify-email" className="text-blue-700 underline">Already registered? Verify email / resend code</Link></p>
 
         {/* Guest Notice */}
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 mb-6">
-          <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-sm text-amber-700">
-            <strong>Account creation is not parking approval.</strong> Verify your email, then submit a visit request. Approval is required for a visitor QR pass.
-          </div>
-        </div>
-
         <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg border border-blue-100 p-8 space-y-5">
           {/* Personal Info */}
           <div>
@@ -114,7 +109,7 @@ export default function GuestRegisterPage() {
               </div>
               <div>
                 <label className="text-sm font-medium text-slate-700 block mb-1.5">Contact Number <span className="text-red-500">*</span></label>
-                <input aria-label="Contact Number" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="09XX XXX XXXX"
+                <input aria-label="Contact Number" type="tel" inputMode="numeric" maxLength={11} pattern="09[0-9]{9}" title={MOBILE_MESSAGE} value={form.phone} onChange={e => set('phone', mobileDigits(e.target.value))} onPaste={e => { e.preventDefault(); set('phone', mobileDigits(e.clipboardData.getData('text'))); }} placeholder="09XX XXX XXXX"
                   className={`w-full border ${errors.phone ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
                 {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
               </div>
@@ -122,17 +117,24 @@ export default function GuestRegisterPage() {
                 <label className="text-sm font-medium text-slate-700 block mb-1.5">Password <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <input aria-label="Password" type={showPwd ? 'text' : 'password'} value={form.password} onChange={e => set('password', e.target.value)} placeholder="At least 8 characters, letters and numbers"
-                    className={`w-full border ${errors.password ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm pr-12 focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
-                  <button type="button" onClick={() => setShowPwd(v => !v)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-                    {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
+                    className={`w-full border ${errors.password ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm pr-12 focus:outline-none focus:ring-2 focus:ring-[#2563EB] [&::-ms-reveal]:hidden`} />
+                  <button type="button" onClick={() => setShowPwd(v => !v)} aria-label={showPwd ? 'Hide password' : 'Show password'} aria-pressed={showPwd}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]">
+                    {showPwd ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
                 {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
               </div>
               <div>
                 <label className="text-sm font-medium text-slate-700 block mb-1.5">Confirm Password <span className="text-red-500">*</span></label>
-                <input aria-label="Confirm Password" type="password" value={form.confirmPwd} onChange={e => set('confirmPwd', e.target.value)} placeholder="Repeat password"
-                  className={`w-full border ${errors.confirmPwd ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]`} />
+                <div className="relative">
+                  <input aria-label="Confirm Password" type={showConfirm ? 'text' : 'password'} value={form.confirmPwd} onChange={e => set('confirmPwd', e.target.value)} placeholder="Repeat password"
+                    className={`w-full border ${errors.confirmPwd ? 'border-red-400' : 'border-slate-200'} rounded-xl px-4 py-3 text-sm pr-12 focus:outline-none focus:ring-2 focus:ring-[#2563EB] [&::-ms-reveal]:hidden`} />
+                  <button type="button" onClick={() => setShowConfirm(v => !v)} aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} aria-pressed={showConfirm}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]">
+                    {showConfirm ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
                 {errors.confirmPwd && <p className="text-xs text-red-500 mt-1">{errors.confirmPwd}</p>}
               </div>
             </div>

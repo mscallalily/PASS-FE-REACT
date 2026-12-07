@@ -8,6 +8,8 @@ import { listMeta, listPath, type ListMeta } from '../lib/listPage';
 import { useLiveLoad, useLiveSync } from '../lib/liveSync';
 
 type Vehicle = { name: string | null; vehicle: string; plate: string; parked: boolean; restriction: string | null; manual_target: string };
+/** One user with all of their registered vehicles (the list is grouped by user). */
+type Owner = { name: string | null; vehicles: Vehicle[] };
 type Method = 'rfid' | 'qr' | 'manual';
 type HistoryRow = {
   kind: 'session' | 'denied';
@@ -98,7 +100,13 @@ function VehiclePage({ filters, page, setPage, openHistory, openManual, revision
   openManual: (vehicle: Vehicle) => void;
   revision: number;
 }) {
-  const { records, error, retry } = useRecords<Vehicle>('/api/staff/access-records/vehicles', page, filters);
+  const { records, error, retry } = useRecords<Owner>('/api/staff/access-records/vehicles', page, { ...filters, group: 'owner' });
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const keyOf = (row: Owner) => row.vehicles.map(v => v.plate).join('|');
+  // A vehicle already inside is the only one that can be handled (Manual Exit); one vehicle is chosen automatically;
+  // with several vehicles outside, staff must pick the one actually presented.
+  const chosen = (row: Owner): Vehicle | null => row.vehicles.find(v => v.parked)
+    ?? (row.vehicles.length === 1 ? row.vehicles[0] : row.vehicles.find(v => v.plate === choices[keyOf(row)]) ?? null);
   useEffect(() => { if (revision) void retry(); }, [revision, retry]);
   const lastPage = records?.meta.last_page;
   useEffect(() => {
@@ -108,22 +116,37 @@ function VehiclePage({ filters, page, setPage, openHistory, openManual, revision
   return <>
     <RecordStatus error={error} loading={!records} retry={retry} />
     {records && <Table data={records.data} columns={[
-      { key: 'name', label: 'User Name', render: (row: Vehicle) => row.name || '\u2014' },
-      { key: 'vehicle', label: 'Vehicle' },
-      { key: 'plate', label: 'Plate Number', render: (row: Vehicle) => <span className="font-mono font-semibold text-[#080677]">{row.plate}</span> },
-      { key: 'status', label: 'Parking Status', render: (row: Vehicle) => <div className="space-y-1">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant={row.parked ? 'info' : 'default'}>{row.parked ? 'Inside' : 'Outside'}</Badge>
-          <Badge variant={row.restriction ? 'warning' : 'success'}>{row.restriction ? 'Restricted' : 'Eligible'}</Badge>
-        </div>
-        {row.restriction && <p className="text-xs text-slate-600">{row.restriction}</p>}
-      </div> },
-      { key: 'actions', label: 'Actions', render: (row: Vehicle) => <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => openHistory(row)}>View History<span className="sr-only"> for {row.plate}</span></Button>
-        <Button size="sm" variant={row.parked ? "primary" : "success"} disabled={!row.manual_target} onClick={() => openManual(row)}>
-          {row.parked ? "Manual Exit" : "Manual Entry"}<span className="sr-only"> for {row.plate}</span>
-        </Button>
-      </div> },
+      { key: 'name', label: 'User Name', render: (row: Owner) => row.name || '\u2014' },
+      { key: 'vehicle', label: 'Vehicle', render: (row: Owner) => chosen(row)?.vehicle ?? <span className="text-slate-500">{row.vehicles.length} vehicles</span> },
+      { key: 'plate', label: 'Plate Number', render: (row: Owner) => {
+        const inside = row.vehicles.find(v => v.parked);
+        if (row.vehicles.length === 1 || inside) return <span className="font-mono font-semibold text-[#080677]">{(inside ?? row.vehicles[0]).plate}</span>;
+        return <Select aria-label={`Vehicle presented by ${row.name ?? 'this user'}`} value={choices[keyOf(row)] ?? ''} className="min-w-[13rem] font-mono"
+          onChange={event => setChoices(current => ({ ...current, [keyOf(row)]: event.target.value }))}>
+          <option value="" disabled>Select plate number</option>
+          {row.vehicles.map(v => <option key={v.plate} value={v.plate} disabled={!!v.restriction}>{`${v.plate} \u2014 ${v.vehicle}`}{v.restriction ? ' (Restricted)' : ''}</option>)}
+        </Select>;
+      } },
+      { key: 'status', label: 'Parking Status', render: (row: Owner) => {
+        const vehicle = chosen(row);
+        if (!vehicle) return <span className="text-xs text-slate-500">Select the vehicle presented at the entrance.</span>;
+        return <div className="space-y-1">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant={vehicle.parked ? 'info' : 'default'}>{vehicle.parked ? 'Inside' : 'Outside'}</Badge>
+            <Badge variant={vehicle.restriction ? 'warning' : 'success'}>{vehicle.restriction ? 'Restricted' : 'Eligible'}</Badge>
+          </div>
+          {vehicle.restriction && <p className="text-xs text-slate-600">{vehicle.restriction}</p>}
+        </div>;
+      } },
+      { key: 'actions', label: 'Actions', render: (row: Owner) => {
+        const vehicle = chosen(row);
+        return <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!vehicle} onClick={() => vehicle && openHistory(vehicle)}>View History<span className="sr-only"> for {vehicle?.plate ?? row.name}</span></Button>
+          <Button size="sm" variant={vehicle?.parked ? "primary" : "success"} disabled={!vehicle?.manual_target || (!vehicle.parked && !!vehicle.restriction)} onClick={() => vehicle && openManual(vehicle)}>
+            {vehicle?.parked ? "Manual Exit" : "Manual Entry"}<span className="sr-only"> for {vehicle?.plate ?? row.name}</span>
+          </Button>
+        </div>;
+      } },
     ]} />}
     <ListPager meta={records?.meta ?? null} onChange={setPage} label="vehicles" />
   </>;

@@ -27,6 +27,8 @@ interface Visit {
   has_account: boolean;
   blacklisted: boolean;
   vehicle: string | null;
+  vehicle_model?: string | null;
+  document_status?: 'validated' | 'incomplete' | null;
   plate_number: string | null;
   purpose: string | null;
   valid_from: string | null;
@@ -49,12 +51,13 @@ interface Lookup {
   inside: { slot_code: string | null; entry_datetime: string | null } | null;
 }
 
+type ReviewAction = 'view' | 'approve' | 'reject';
 type Notify = (message: string, type?: 'success' | 'error') => void;
 
 const PASS_BADGE = { active: 'success', scheduled: 'info', used: 'default', expired: 'danger', revoked: 'danger', legacy: 'warning' } as const;
 const PASS_LABEL = { active: 'Active', scheduled: 'Not valid yet', used: 'Used', expired: 'Expired', revoked: 'Revoked', legacy: 'Legacy' } as const;
 const VISIT_BADGE = { pending: 'warning', expected: 'info', active: 'success', completed: 'default', expired: 'default', rejected: 'danger', cancelled: 'default', revoked: 'danger', legacy: 'warning' } as const;
-const VISIT_LABEL = { pending: 'Pending', expected: 'Expected', active: 'Active', completed: 'Completed', expired: 'Expired', rejected: 'Denied', cancelled: 'Cancelled', revoked: 'Revoked', legacy: 'Legacy' } as const;
+const VISIT_LABEL = { pending: 'Pending', expected: 'Approved', active: 'Active', completed: 'Completed', expired: 'Expired', rejected: 'Rejected', cancelled: 'Cancelled', revoked: 'Revoked', legacy: 'Legacy' } as const;
 
 function visitBadge(visit: Visit) {
   return <Badge variant={VISIT_BADGE[visit.visit_status]}>{VISIT_LABEL[visit.visit_status]}</Badge>;
@@ -73,7 +76,7 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
-  const [review, setReview] = useState<{ row: Visit; action: 'approve' | 'reject' } | null>(null);
+  const [review, setReview] = useState<{ row: Visit; action: ReviewAction } | null>(null);
   const [revoke, setRevoke] = useState<Visit | null>(null);
   const [remarks, setRemarks] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,7 +98,7 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
   }, setError, true);
   useEffect(() => { if (reloadKey) void refresh(); }, [reloadKey, refresh]);
 
-  function begin(row: Visit, action: 'approve' | 'revoke') {
+  function begin(row: Visit, action: ReviewAction | 'revoke') {
     setRemarks(''); setActionError(''); setDocumentsReviewed(false);
     if (action === 'revoke') setRevoke(row);
     else setReview({ row, action });
@@ -105,7 +108,7 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
     if (lock.current) return;
     const approve = review?.action === 'approve';
     const id = review?.row.request_id ?? revoke?.revocable_pass_id;
-    if (!id || (approve ? !documentsReviewed : !remarks.trim())) return;
+    if (review?.action === 'view' || !id || (approve ? !documentsReviewed : !remarks.trim())) return;
     lock.current = true;
     setBusy(true); setActionError('');
     try {
@@ -129,8 +132,8 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
     <div className="p-5">
       <SearchBar value={search} onChange={value => setSearch(value.slice(0, 100))} placeholder="Search by visitor name or plate number">
         <Select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} aria-label="Visit status">
-          <option value="">All visits</option>
-          {(['pending', 'expected', 'active', 'completed', 'expired', 'rejected'] as const).map(value =>
+          <option value="">All</option>
+          {(['pending', 'expected', 'active', 'completed', 'rejected', 'expired'] as const).map(value =>
             <option key={value} value={value}>{VISIT_LABEL[value]}</option>)}
         </Select>
       </SearchBar>
@@ -139,20 +142,26 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
     {!records && !error && <p role="status" className="py-8 text-center text-sm text-slate-500">Loading visits\u2026</p>}
     {records && <Table data={records.data} columns={[
       { key: 'visitor', label: 'Visitor Name', render: (row: Visit) => <div><p>{row.visitor_name ?? '\u2014'}</p>{row.blacklisted && <Badge variant="danger">Blacklisted</Badge>}</div> },
-      { key: 'vehicle', label: 'Vehicle' },
+      { key: 'purpose', label: 'Purpose of Visit' },
+      { key: 'date', label: 'Visit Date and Arrival', render: (row: Visit) => <div>{window_(row.valid_from, row.valid_until)}{row.same_day && <div className="mt-1"><Badge variant="info">Same day</Badge></div>}</div> },
+      { key: 'vehicle_model', label: 'Vehicle', render: (row: Visit) => row.vehicle_model ?? row.vehicle ?? '\u2014' },
       { key: 'plate', label: 'Plate Number', render: (row: Visit) => <span className="font-mono font-semibold text-[#080677]">{row.plate_number ?? '\u2014'}</span> },
-      { key: 'purpose', label: 'Reason for Visiting' },
-      { key: 'date', label: 'Visit Date', render: (row: Visit) => <div>{window_(row.valid_from, row.valid_until)}{row.same_day && <div className="mt-1"><Badge variant="info">Same day</Badge></div>}</div> },
-      { key: 'status', label: 'Visit Status', render: (row: Visit) => <div>{visitBadge(row)}{row.review_remarks && ['rejected', 'revoked'].includes(row.visit_status) && <p className="mt-1 text-xs text-slate-600">{row.review_remarks}</p>}</div> },
-      { key: 'location', label: 'Entry / Exit', render: (row: Visit) => ({ inside: 'Inside', exited: 'Exited', not_arrived: 'No entry' })[row.location] },
+      { key: 'driver', label: 'Driver', render: (row: Visit) => row.driver?.name ?? '\u2014' },
+      { key: 'passengers', label: 'Passengers', render: (row: Visit) => row.driver ? row.driver.passenger_count : '\u2014' },
+      { key: 'documents', label: 'Documents', render: (row: Visit) => row.document_status ? <Badge variant={row.document_status === 'validated' ? 'success' : 'warning'}>{row.document_status === 'validated' ? 'Validated' : 'Incomplete'}</Badge> : '\u2014' },
+      { key: 'status', label: 'Status', render: (row: Visit) => <div>{visitBadge(row)}{row.review_remarks && ['rejected', 'revoked'].includes(row.visit_status) && <p className="mt-1 text-xs text-slate-600">{row.review_remarks}</p>}</div> },
       { key: 'actions', label: 'Actions', render: (row: Visit) => <div className="flex flex-wrap gap-2">
-        {row.request_id && <Button size="sm" variant="outline" onClick={() => begin(row, 'approve')}>View request</Button>}
+        {row.request_id && <Button size="sm" variant="outline" onClick={() => begin(row, 'view')}>View Details</Button>}
+        {row.request_id && row.visit_status === 'pending' && <>
+          <Button size="sm" variant="success" onClick={() => begin(row, 'approve')}>Approve</Button>
+          <Button size="sm" variant="danger" onClick={() => begin(row, 'reject')}>Reject</Button>
+        </>}
         {row.revocable_pass_id && <Button size="sm" variant="danger" onClick={() => begin(row, 'revoke')}>Revoke pass</Button>}
       </div> },
     ]} />}
     <ListPager meta={records?.meta ?? null} onChange={setPage} label="visits" />
 
-    <Modal open={!!review} onClose={() => !busy && setReview(null)} title="Visitor Request Review" size="xl">
+    <Modal open={!!review} onClose={() => !busy && setReview(null)} title={review?.action === 'approve' ? 'Approve Visitor Request' : review?.action === 'reject' ? 'Reject Visitor Request' : 'Visitor Request Details'} size="xl">
       {review && review.row.request_id && <div className="min-w-0">
         <div className="min-w-0 space-y-4">
           {visitBadge(review.row)}
@@ -166,13 +175,19 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
               ['License reference', review.row.driver?.license_reference],
               ['License expiry', review.row.driver?.license_expiry],
               ['Passengers excluding driver', review.row.driver?.passenger_count],
+              ['Document validation', review.row.document_status && (review.row.document_status === 'validated' ? 'License, OR and CR validated' : 'Incomplete')],
+              ['Entry / Exit', ({ inside: 'Inside', exited: 'Exited', not_arrived: 'No entry' })[review.row.location]],
             ].filter(([, value]) => value != null && value !== '').map(([label, value]) =>
               <div key={String(label)} className="flex justify-between gap-4 py-2.5">
                 <dt className="text-slate-400">{label}</dt><dd className="text-right text-slate-700 break-words min-w-0">{value}</dd>
               </div>)}
           </dl>
           {review.row.review_remarks && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{review.row.review_remarks}</p>}
-          {review.row.visit_status === 'pending' && <>
+          {review.row.visit_status === 'pending' && review.action === 'view' && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+            <Button variant="danger" onClick={() => setReview({ ...review, action: 'reject' })}>Reject</Button>
+            <Button variant="success" onClick={() => setReview({ ...review, action: 'approve' })}>Approve</Button>
+          </div>}
+          {review.row.visit_status === 'pending' && review.action !== 'view' && <>
             {review.action === 'approve' && <>
               {!review.row.has_account && <p className="text-sm text-slate-600">For visitors without a PASS account, contact an administrator for approved pass delivery.</p>}
               <label className="flex gap-3 items-start rounded-xl bg-blue-50 border border-blue-100 p-4 text-sm">
@@ -180,12 +195,10 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
                 <span>I reviewed the driver and vehicle details. Verify the physical license and plate when the driver arrives.</span>
               </label>
             </>}
-            <Input label={review.action === 'reject' ? 'Reason for rejecting' : 'Remarks (optional)'} maxLength={255} value={remarks} onChange={e => setRemarks(e.target.value)} disabled={busy} />
+            <Input label={review.action === 'reject' ? 'Reason for rejecting' : 'Remarks (optional)'} required={review.action === 'reject'} maxLength={255} value={remarks} onChange={e => setRemarks(e.target.value)} disabled={busy} />
             {actionError && <div role="alert"><ErrorBox message={actionError} /></div>}
             <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-              <Button variant="outline" onClick={() => { setReview({ ...review, action: review.action === 'approve' ? 'reject' : 'approve' }); setDocumentsReviewed(false); setActionError(''); }} disabled={busy}>
-                {review.action === 'approve' ? 'Reject instead' : 'Back to approval'}
-              </Button>
+              <Button variant="outline" onClick={() => { setReview(null); setDocumentsReviewed(false); setActionError(''); }} disabled={busy}>Cancel</Button>
               <Button variant={review.action === 'approve' ? 'success' : 'danger'} onClick={() => void submitAction()} disabled={busy || (review.action === 'approve' ? !documentsReviewed : !remarks.trim())}>
                 {busy ? 'Saving\u2026' : review.action === 'approve' ? 'Approve & Issue Pass' : 'Reject Request'}
               </Button>
@@ -197,7 +210,7 @@ function Requests({ notify, reloadKey }: { notify: Notify; reloadKey: number }) 
     <Modal open={!!revoke} onClose={() => !busy && setRevoke(null)} title="Revoke Visitor QR Pass" size="sm">
       {revoke && <div className="space-y-4">
         <p className="text-sm text-slate-600">{revoke.visitor_name} \u00b7 {revoke.plate_number}. Revocation blocks entry. A visitor already inside may still exit.</p>
-        <Input label="Reason" maxLength={255} value={remarks} onChange={event => setRemarks(event.target.value)} disabled={busy} />
+        <Input label="Reason" required maxLength={255} value={remarks} onChange={event => setRemarks(event.target.value)} disabled={busy} />
         {actionError && <div role="alert"><ErrorBox message={actionError} /></div>}
         <div className="flex justify-end gap-3">
           <Button variant="outline" disabled={busy} onClick={() => setRevoke(null)}>Cancel</Button>
@@ -280,7 +293,7 @@ export function Verification({ notify }: { notify: Notify }) {
       <details className="rounded-lg border border-slate-200 p-3">
         <summary className="cursor-pointer text-sm font-medium text-slate-600">Enter a presented code</summary>
         <div className="mt-3 space-y-2">
-          <Input label="Presented QR code" type="password" autoComplete="off" value={code} onChange={event => { clear(); setCode(event.target.value); }}
+          <Input label="Presented QR code" required type="password" autoComplete="off" value={code} onChange={event => { clear(); setCode(event.target.value); }}
             onKeyDown={event => { if (event.key === 'Enter') void lookup(); }} disabled={blocked} />
           <Button size="sm" onClick={() => void lookup()} disabled={blocked || !code.trim()}>Check pass</Button>
         </div>

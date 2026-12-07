@@ -623,7 +623,7 @@ export default function UserManagement() {
                 ? 'Restore this same account record. A suspended, rejected or pending account keeps that status; a previously active campus account returns as pending and needs approval. Revoked RFID and QR credentials stay revoked.'
                 : 'Archive this account. The user can no longer sign in, active RFID and QR credentials are revoked, and pending visitor requests are cancelled. Vehicles, documents and parking history are kept.'}
             </p>
-            <label className="block text-sm font-medium text-slate-700" htmlFor="archive-reason">Reason</label>
+            <label className="block text-sm font-medium text-slate-700" htmlFor="archive-reason">Reason<span className="ml-1 text-red-600" aria-hidden="true">*</span></label>
             <textarea
               id="archive-reason"
               className="w-full rounded-xl border border-slate-200 p-3 text-sm"

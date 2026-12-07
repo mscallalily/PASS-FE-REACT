@@ -112,7 +112,7 @@ export default function LoginPage() {
                   htmlFor="login-identifier"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Email or ID Number
+                  Email or ID Number<span className="ml-1 text-red-600" aria-hidden="true">*</span>
                 </label>
 
                 <input
@@ -133,7 +133,7 @@ export default function LoginPage() {
                   htmlFor="login-password"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Password
+                  Password<span className="ml-1 text-red-600" aria-hidden="true">*</span>
                 </label>
 
                 <div className="relative">

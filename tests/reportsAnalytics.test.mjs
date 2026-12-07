@@ -92,7 +92,7 @@ test('one report selector replaces the old category tabs, and each report shows 
   const q = params(calls.at(-1));
   assert.equal(q.get('category'), 'releases');
   assert.equal(select('Parking category'), null, 'Parking category does not apply to emergency releases');
-  assert.ok([...select('Record status').options].some(o => o.textContent === 'Released'));
+  assert.equal(select('Record status'), null, 'Reports and Analytics has no Status filter');
   assert.match(host.querySelector('input[aria-label="Search records"]').placeholder, /staff/);
   assert.match(host.textContent, /Responsible staff/);
 
@@ -111,7 +111,7 @@ test('exports send only the selected report and its applied filters', async () =
   await clickButton('CSV');
   const q = params(blobs[0]);
   assert.equal(q.get('category'), 'releases');
-  assert.equal(q.get('status'), 'rejected');
+  assert.equal(q.get('status'), null, 'Reports have no status filter, even from an old link');
   assert.equal(q.get('format'), 'csv');
   assert.equal(q.get('vehicle_type'), null, 'A filter that does not apply to the report is never sent');
   await clickButton('Excel');

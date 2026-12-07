@@ -187,7 +187,7 @@ function RevokeDialog({ holder, onClose, onRevoked }: { holder: RfidHolder; onCl
       <div className="space-y-4">
         <p className="text-sm text-slate-600"><span className="font-mono font-semibold text-[#080677]">{holder.tag_uid}</span> · {holder.full_name ?? holder.id_number} · <span className="font-mono">{holder.plate_number}</span></p>
         <p className="text-sm text-slate-600">Future entry scans will be denied. The sticker is not returned to Available.</p>
-        <label htmlFor="rfid-revoke-reason" className="block text-sm font-medium text-slate-700">Reason</label>
+        <label htmlFor="rfid-revoke-reason" className="block text-sm font-medium text-slate-700">Reason<span className="ml-1 text-red-600" aria-hidden="true">*</span></label>
         <textarea id="rfid-revoke-reason" rows={3} maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} className="w-full rounded-xl border border-slate-200 p-3 text-sm" />
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex justify-end gap-2">

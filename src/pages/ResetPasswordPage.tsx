@@ -173,7 +173,7 @@ export default function ResetPasswordPage() {
                           htmlFor="new-password"
                           className="text-sm font-medium text-slate-700 block mb-1.5"
                         >
-                          New Password
+                          New Password<span className="ml-1 text-red-600" aria-hidden="true">*</span>
                         </label>
 
                         <div className="relative">
@@ -207,7 +207,7 @@ export default function ResetPasswordPage() {
                           htmlFor="confirm-password"
                           className="text-sm font-medium text-slate-700 block mb-1.5"
                         >
-                          Confirm New Password
+                          Confirm New Password<span className="ml-1 text-red-600" aria-hidden="true">*</span>
                         </label>
 
                         <div className="relative">
