@@ -67,7 +67,7 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
   const scope = focus?.code ?? 'ALL';
   const stats = scope === 'ALL' ? data?.overall : data?.areas.find(area => area.area_code === scope);
   const unmappedSelection = admin && data?.slots.some(slot => !slot.placed && (scope === 'ALL' || slot.area_code === scope));
-  return <div className="pass-parking-monitor space-y-5 min-w-0">
+  return <div className="space-y-5 min-w-0">
     {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       {data ? 'Showing the last loaded availability. ' : ''}{error}
       <Button size="sm" variant="outline" onClick={refresh} className="mt-2"><RefreshCw size={14} />Try again</Button>
@@ -76,7 +76,7 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
     {data && <>
       {audience !== 'admin' && <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <StatCard label="Available" value={data.overall.available} icon={<ParkingSquare size={18} />} color="green" />
-        <StatCard label="Occupied" value={data.overall.occupied} icon={<ParkingSquare size={18} />} color="red" />
+        <StatCard label="Occupied" value={data.overall.occupied} icon={<ParkingSquare size={18} />} color="blue" />
         <StatCard label="Configured Slots" value={data.overall.capacity} icon={<ParkingSquare size={18} />} color="sky" />
         <StatCard label="Maintenance" value={data.overall.maintenance} icon={<ParkingSquare size={18} />} color="amber" />
       </div>}
@@ -84,7 +84,7 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
       <Card className="p-3 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Map view" className="inline-flex rounded-xl border border-slate-200 p-1 bg-slate-50">
-            {(['3d', 'plan'] as const).map(mode => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)} className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold ${view === mode ? 'bg-[#132A4A] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>
+            {(['3d', 'plan'] as const).map(mode => <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)} className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold ${view === mode ? 'bg-[#080677] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>
               {mode === '3d' ? <Box size={16} /> : <MapIcon size={16} />}{mode === '3d' ? '3D View' : 'Plan View'}
             </button>)}
           </div>
@@ -93,11 +93,11 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
         <div className="flex flex-wrap gap-2" role="group" aria-label="Focus parking area">
           {[{area_code: 'ALL', area_name: 'Whole site'}, ...data.areas].map(area => <button key={area.area_code} type="button" onClick={() => setFocus({ code: area.area_code, key: Date.now() })}
             aria-pressed={admin ? scope === area.area_code : undefined}
-            className={`min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium ${admin && scope === area.area_code ? 'bg-[#132A4A] text-white' : 'text-[#132A4A] hover:bg-blue-50'}`}>{area.area_name}</button>)}
+            className={`min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium ${admin && scope === area.area_code ? 'bg-[#080677] text-white' : 'text-[#080677] hover:bg-blue-50'}`}>{area.area_name}</button>)}
         </div>
         {admin && stats && <SelectedParkingStats audience="admin" scope={scope} stats={stats} inside={inside} />}
         {unmappedSelection && <p role="note" className="text-xs text-amber-800">Some configured slots are missing from the map. Verify their physical location before use.</p>}
-        <div className="pass-parking-legend flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
           {[['#22C55E', 'Available'], ['#EF4444', 'Occupied'], ['#9CA3AF', 'Maintenance'], ['#F59E0B', technical ? 'Sensor uncertain' : 'Status unknown'], ['#FFFFFF', 'Unassigned painted bay']].map(([color, label]) => <span key={label} className="flex items-center gap-2"><i className="h-3 w-3 rounded border border-slate-300" style={{background: color}} />{label}</span>)}
         </div>
         {view === 'plan' ? <>
@@ -110,10 +110,10 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
         {technical && unplaced > 0 && <p className="text-xs text-slate-500">Totals include {unplaced} configured slots awaiting map positions. Only mapped bays appear on this layout.</p>}
         <p className="text-xs text-slate-400">Updated {formatCampusDateTime(data.generated_at)}{!admin && ` · Checks every ${POLL_MS / 1000} seconds while visible`}</p>
       </Card>
-      {audience !== 'admin' && <div className="grid sm:grid-cols-2 gap-3">{data.areas.map(area => <Card key={area.area_code} className="p-4 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-[#132A4A]">{area.area_name}</span><span className="text-sm text-slate-600"><strong className="text-green-700">{area.available}</strong> / {area.capacity} available</span></Card>)}</div>}
+      {audience !== 'admin' && <div className="grid sm:grid-cols-2 gap-3">{data.areas.map(area => <Card key={area.area_code} className="p-4 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-[#080677]">{area.area_name}</span><span className="text-sm text-slate-600"><strong className="text-green-700">{area.available}</strong> / {area.capacity} available</span></Card>)}</div>}
     </>}
     <Modal open={!!selected} onClose={() => setSelectedId(null)} title={`Slot ${selected?.slot_code ?? ''}`} size="sm">
-      {selected && <div className="space-y-3 text-sm"><p className="font-semibold text-[#132A4A]">{selected.area_name}</p><p className="capitalize">{!technical ? (selected.status === 'unknown' ? 'Unavailable' : selected.status) : selected.status === 'unknown' ? 'Sensor offline or uncertain — unavailable for allocation' : selected.status === 'occupied' && selected.sensor?.state === 'occupied' ? 'Occupied (sensor detection does not verify vehicle identity)' : selected.status}</p>{!admin && <p><strong>Proposed bay size:</strong> {proposedSlotSize(data, selected.slot_code) ?? 'No measured position established for this code.'}</p>}{selected.accessible && <p>Accessible / PWD bay</p>}{data?.geometry.proposed_slot_codes?.includes(selected.slot_code) && <p className="text-amber-800">Proposed map position; campus confirmation is pending.</p>}{!admin && <p className="text-slate-500">Availability can change before you arrive. Follow the parking staff’s directions.</p>}<Button onClick={() => setSelectedId(null)}>Close</Button></div>}
+      {selected && <div className="space-y-3 text-sm"><p className="font-semibold text-[#080677]">{selected.area_name}</p><p className="capitalize">{!technical ? (selected.status === 'unknown' ? 'Unavailable' : selected.status) : selected.status === 'unknown' ? 'Sensor offline or uncertain — unavailable for allocation' : selected.status === 'occupied' && selected.sensor?.state === 'occupied' ? 'Occupied (sensor detection does not verify vehicle identity)' : selected.status}</p>{!admin && <p><strong>Proposed bay size:</strong> {proposedSlotSize(data, selected.slot_code) ?? 'No measured position established for this code.'}</p>}{selected.accessible && <p>Accessible / PWD bay</p>}{data?.geometry.proposed_slot_codes?.includes(selected.slot_code) && <p className="text-amber-800">Proposed map position; campus confirmation is pending.</p>}{!admin && <p className="text-slate-500">Availability can change before you arrive. Follow the parking staff’s directions.</p>}<Button onClick={() => setSelectedId(null)}>Close</Button></div>}
     </Modal>
   </div>;
 }

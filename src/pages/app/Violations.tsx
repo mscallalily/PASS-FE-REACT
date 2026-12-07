@@ -179,7 +179,7 @@ export default function Violations() {
           <Table
             columns={[
               { key: 'id', label: 'ID', render: (v: ViolationRow) => <span className="font-mono text-xs">#{v.violation_id}</span> },
-              { key: 'plate', label: 'Plate', render: (v: ViolationRow) => <span className="font-mono font-bold text-[#132A4A]">{v.plate_number ?? '—'}</span> },
+              { key: 'plate', label: 'Plate', render: (v: ViolationRow) => <span className="font-mono font-bold text-[#080677]">{v.plate_number ?? '—'}</span> },
               { key: 'driver', label: 'Driver / Visitor', render: (v: ViolationRow) => v.party_name ?? '—' },
               { key: 'type', label: 'Violation Type', render: (v: ViolationRow) => <span className="text-red-700 font-medium text-xs">{v.violation_name}</span> },
               { key: 'location', label: 'Location', render: (v: ViolationRow) => <span className="text-xs">{location(v)}</span> },
@@ -239,8 +239,8 @@ export default function Violations() {
                   </Select>
                 )}
                 <div>
-                  <label htmlFor="violation-remarks" className="block text-sm font-medium text-slate-700 mb-2">Remarks</label>
-                  <textarea id="violation-remarks" rows={3} value={remarks} onChange={e => setRemarks(e.target.value)} maxLength={255} disabled={busy}
+                  <p className="text-sm font-medium text-slate-700 mb-2">Remarks</p>
+                  <textarea rows={3} value={remarks} onChange={e => setRemarks(e.target.value)} maxLength={255} disabled={busy}
                     placeholder="Investigation notes (required to dismiss)..."
                     className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
                 </div>
@@ -274,14 +274,14 @@ export default function Violations() {
             onChange={e => setForm(f => ({ ...f, slot_code: e.target.value }))} disabled={busy} />
           {slotType && <p className="text-xs text-slate-500 -mt-2">The slot is compared with the vehicle's assigned slot; a mismatch alerts Parking Staff.</p>}
           <div>
-            <label htmlFor="violation-notes" className="text-sm font-medium text-slate-700 block mb-1.5">Notes</label>
-            <textarea id="violation-notes" aria-invalid={!!formErrors.description} aria-describedby={formErrors.description ? 'violation-notes-error' : undefined} rows={3} placeholder="Describe the violation..." value={form.description} disabled={busy}
+            <label className="text-sm font-medium text-slate-700 block mb-1.5">Notes</label>
+            <textarea rows={3} placeholder="Describe the violation..." value={form.description} disabled={busy}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
-            {formErrors.description && <p id="violation-notes-error" role="alert" className="text-xs text-red-500 mt-1">{formErrors.description}</p>}
+            {formErrors.description && <p className="text-xs text-red-500 mt-1">{formErrors.description}</p>}
           </div>
           {formErrors.form && <div className="rounded-lg border border-red-200 bg-red-50 p-3"><p className="text-sm text-red-600">{formErrors.form}</p></div>}
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex gap-3 pt-2">
             <Button onClick={record} disabled={busy}>{busy ? 'Saving...' : 'Record Violation'}</Button>
             <Button variant="outline" onClick={() => setShowRecord(false)} disabled={busy}>Cancel</Button>
           </div>

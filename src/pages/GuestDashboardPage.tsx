@@ -102,7 +102,7 @@ function SectionTitle({ icon, title, subtitle }: { icon: React.ReactNode; title:
   return (
     <div className="flex items-center gap-3 mb-6">
       <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">{icon}</div>
-      <div><h2 className="text-lg font-bold text-[#132A4A]">{title}</h2>{subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}</div>
+      <div><h2 className="text-lg font-bold text-[#080677]">{title}</h2>{subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}</div>
     </div>
   );
 }
@@ -113,7 +113,7 @@ function PassCard({ pass, onOpen }: { pass: Pass; onOpen: () => void }) {
   const usable = pass.status === 'active' || pass.status === 'scheduled';
   return (
     <div className="rounded-xl border border-blue-100 bg-white overflow-hidden">
-      <div className="bg-[#132A4A] text-white p-5 flex items-start justify-between gap-3">
+      <div className="bg-[#080677] text-white p-5 flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-blue-200">PASS — Visitor QR Access Pass</p>
           <p className="text-lg font-bold mt-1">{pass.plate_number ?? '—'}</p>
@@ -146,11 +146,11 @@ function FullScreenPass({ pass, name, onClose }: { pass: Pass; name: string; onC
   return (
     <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[60] bg-white flex flex-col items-center overflow-y-auto p-5" role="dialog" aria-modal="true" aria-label="Visitor QR pass">
       <div className="w-full max-w-sm flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2"><DyciLogo className="h-8" /><span className="font-bold text-[#132A4A]">PASS</span></div>
+        <div className="flex items-center gap-2"><DyciLogo className="h-8" /><span className="font-bold text-[#080677]">PASS</span></div>
         <button type="button" onClick={onClose} className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center" aria-label="Close"><X size={20} /></button>
       </div>
       <p className="text-xs uppercase tracking-wide text-slate-500">Visitor QR Access Pass</p>
-      <h2 className="text-2xl font-bold text-[#132A4A] text-center">{name}</h2>
+      <h2 className="text-2xl font-bold text-[#080677] text-center">{name}</h2>
       <p className="font-mono text-lg font-bold text-slate-700">{pass.plate_number}</p>
       <span className={`mt-2 text-sm font-semibold px-3 py-1 rounded-full ${PASS_TONE[pass.status]}`}>{PASS_LABEL[pass.status]}</span>
       <div className={`my-5 p-3 rounded-2xl border-4 ${usable ? 'border-green-400' : 'border-slate-200 opacity-40'}`}>
@@ -235,11 +235,11 @@ export default function GuestDashboardPage() {
       <div className="guest-portal animate-fadein">
         <PageHeader title={section === 'overview' ? 'Guest Dashboard' : SECTIONS.find(item => item.id === section)?.label ?? 'Guest Dashboard'} action={section === 'overview' ? <Button onClick={() => setSection('request')}><Plus size={16}/>New Visit Request</Button> : undefined}/>
         {section === 'overview' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-          <StatCard label="My Vehicles" value={requests === null ? '—' : vehicles.length} icon={<CarFront size={20}/>} color="blue"/>
-          <StatCard label="QR Passes" value={requests === null ? '—' : usablePasses.length} icon={<QrCode size={20}/>} color="green" sub="Upcoming and active"/>
+          <StatCard label="My Vehicles" value={vehicles.length} icon={<CarFront size={20}/>} color="blue"/>
+          <StatCard label="QR Passes" value={usablePasses.length} icon={<QrCode size={20}/>} color="green" sub="Upcoming and active"/>
         </div>}
         {flash && <div role="status" className={`mb-5 rounded-xl border p-4 text-sm ${flash.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-700'}`}>{flash.message}</div>}
-        {loadError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><p>{loadError}</p><Button variant="outline" onClick={load}>Try again</Button></div>}
+        {loadError && <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</div>}
 
         {section === 'overview' && (
           <div className="space-y-6">
@@ -249,9 +249,9 @@ export default function GuestDashboardPage() {
                 <div className="grid gap-4">{usablePasses.map(p => <PassCard key={p.qr_pass_id} pass={p} onOpen={() => setOpenPass(p)} />)}</div>
               </Card>
             )}
-            {requests === null ? <Card><p role="status" className="text-sm text-slate-500">{loadError ? 'Requests unavailable. Use Try again to reload.' : 'Loading your requests…'}</p></Card> : !latest ? (
+            {requests === null ? <Card><p className="text-sm text-slate-400">Loading your requests…</p></Card> : !latest ? (
               <div className="rounded-2xl border border-blue-200 bg-white p-4 sm:p-5 flex gap-3"><Info size={21} className="text-blue-700 shrink-0 mt-0.5" />
-                <div><h2 className="font-semibold text-[#132A4A]">Approval is required</h2><p className="text-sm text-slate-600 mt-1">Submit a visit request to get started.</p>
+                <div><h2 className="font-semibold text-[#080677]">Approval is required</h2><p className="text-sm text-slate-600 mt-1">Submit a visit request to get started.</p>
                 </div>
               </div>
             ) : (
@@ -261,7 +261,7 @@ export default function GuestDashboardPage() {
                     {(latest.display_status ?? latest.request_status) === 'approved' ? <CheckCircle2 size={24} /> : (latest.display_status ?? latest.request_status) === 'pending' ? <Clock3 size={24} /> : <AlertCircle size={24} />}
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-[#132A4A]">Latest request #{latest.request_id}</h2>
+                    <h2 className="text-xl font-bold text-[#080677]">Latest request #{latest.request_id}</h2>
                     <p className="text-sm text-slate-600 mt-1">Status: <span className={`font-semibold ${(latest.display_status ?? latest.request_status) === 'approved' ? 'text-green-700' : (latest.display_status ?? latest.request_status) === 'pending' ? 'text-amber-700' : 'text-red-700'}`}>{REQUEST_LABEL[latest.display_status ?? (latest.window_ended && ['pending', 'approved'].includes(latest.request_status) ? 'expired' : latest.request_status)]}</span></p>
                   </div>
                 </div>
@@ -278,7 +278,7 @@ export default function GuestDashboardPage() {
             )}
             {requests && requests.length > 1 && (
               <Card>
-                <h3 className="font-semibold text-[#132A4A] mb-3">Request history</h3>
+                <h3 className="font-semibold text-[#080677] mb-3">Request history</h3>
                 <ul className="divide-y divide-slate-100">
                   {requests.slice(1).map(r => (
                     <li key={r.request_id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -312,7 +312,7 @@ export default function GuestDashboardPage() {
               <ul className="space-y-3">
                 {visits.map(v => (
                   <li key={v.transaction_id} className="rounded-xl border border-slate-100 p-4 text-sm grid sm:grid-cols-4 gap-2">
-                    <div><p className="text-slate-500 text-xs">Vehicle</p><p className="font-mono font-semibold text-[#132A4A]">{v.plate_number}</p></div>
+                    <div><p className="text-slate-500 text-xs">Vehicle</p><p className="font-mono font-semibold text-[#080677]">{v.plate_number}</p></div>
                     <div><p className="text-slate-500 text-xs">Slot</p><p className="font-medium">{v.slot_code ?? '—'} · {v.area_name}</p></div>
                     <div><p className="text-slate-500 text-xs">Entry / Exit</p><p>{formatCampusDateTime(v.entry_datetime)}<br />{v.exit_datetime ? formatCampusDateTime(v.exit_datetime) : <span className="text-amber-700 font-medium">Still parked</span>}</p></div>
                     <div><p className="text-slate-500 text-xs">Status</p><p className="font-medium capitalize">{v.status === 'active' ? 'Parked' : v.status.replace('_', ' ')}{v.duration_minutes != null ? ` · ${Math.floor(v.duration_minutes / 60)}h ${v.duration_minutes % 60}m` : ''}</p></div>
@@ -532,7 +532,7 @@ function Vehicles({ vehicles, types, onAdded }: { vehicles: Vehicle[]; types: Ve
           <ul className="grid sm:grid-cols-2 gap-3">
             {vehicles.map(v => (
               <li key={v.vehicle_id} className="rounded-xl border border-slate-200 p-4">
-                <p className="font-mono text-lg font-bold text-[#132A4A]">{v.plate_number}</p>
+                <p className="font-mono text-lg font-bold text-[#080677]">{v.plate_number}</p>
                 <p className="text-sm text-slate-600">{v.type_name}{v.make ? ` · ${v.make} ${v.model ?? ''}` : ''}{v.color ? ` · ${v.color}` : ''}</p>
                 <p className="text-xs text-slate-400 mt-1">Parks in: {v.area_name ?? '—'}{v.inside ? ' · currently inside' : ''}</p>
               </li>
@@ -542,7 +542,7 @@ function Vehicles({ vehicles, types, onAdded }: { vehicles: Vehicle[]; types: Ve
       </Card>
       <form onSubmit={submit}>
         <Card>
-          <h3 className="font-semibold text-[#132A4A] mb-4 flex items-center gap-2"><Plus size={16} /> Register a vehicle</h3>
+          <h3 className="font-semibold text-[#080677] mb-4 flex items-center gap-2"><Plus size={16} /> Register a vehicle</h3>
           <p className="mb-5 text-sm text-slate-500">Enter your vehicle details manually. Attach a clear vehicle photo with a visible plate when submitting your visitor request for staff review.</p>
           <div className="grid sm:grid-cols-2 gap-5">
             <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Plate number *</label><input aria-label="Plate number" value={form.plate_number} onChange={set('plate_number')} placeholder="e.g. ABC 1234" className={inputClass(errors.plate_number)} disabled={busy} /><FieldError message={errors.plate_number} /></div>
@@ -552,12 +552,12 @@ function Vehicles({ vehicles, types, onAdded }: { vehicles: Vehicle[]; types: Ve
                 {types.map(t => <option key={t.vehicle_type_id} value={t.vehicle_type_id}>{t.type_name}</option>)}
               </select><FieldError message={errors.vehicle_type_id} />
             </div>
-            <div><label htmlFor="guest-vehicle-make" className="block text-sm font-medium text-slate-700 mb-1.5">Make <span className="text-slate-400">(optional)</span></label><input id="guest-vehicle-make" value={form.make} onChange={set('make')} placeholder="e.g. Toyota" className={inputClass()} disabled={busy} /></div>
-            <div><label htmlFor="guest-vehicle-model" className="block text-sm font-medium text-slate-700 mb-1.5">Model <span className="text-slate-400">(optional)</span></label><input id="guest-vehicle-model" value={form.model} onChange={set('model')} placeholder="e.g. Vios" className={inputClass()} disabled={busy} /></div>
+            <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Make <span className="text-slate-400">(optional)</span></label><input value={form.make} onChange={set('make')} placeholder="e.g. Toyota" className={inputClass()} disabled={busy} /></div>
+            <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Model <span className="text-slate-400">(optional)</span></label><input value={form.model} onChange={set('model')} placeholder="e.g. Vios" className={inputClass()} disabled={busy} /></div>
             <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Color <span className="text-slate-400">(optional)</span></label><input aria-label="Color" value={form.color} onChange={set('color')} className={inputClass()} disabled={busy} /></div>
           </div>
           {error && <p className="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3" role="alert">{error}</p>}
-          <div className="mt-6 flex sm:justify-end"><button type="submit" disabled={busy} data-variant="primary" className="pass-button w-full sm:w-auto px-5 py-3 rounded-xl bg-[#132A4A] hover:bg-blue-900 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : 'Register Vehicle'}</button></div>
+          <div className="mt-6 flex sm:justify-end"><button type="submit" disabled={busy} className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#080677] hover:bg-blue-900 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : 'Register Vehicle'}</button></div>
         </Card>
       </form>
     </div>
@@ -580,7 +580,7 @@ function Notifications({ notices, onChanged }: { notices: Notice[]; onChanged: (
           {notices.map(n => (
             <li key={n.notification_id} className={`rounded-xl border p-4 ${n.is_read ? 'border-slate-100 bg-white' : 'border-blue-200 bg-blue-50/60'}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="font-semibold text-[#132A4A] text-sm">{n.title}</p>
+                <p className="font-semibold text-[#080677] text-sm">{n.title}</p>
                 <span className="text-[11px] text-slate-400">{formatCampusDateTime(n.created_at)}</span>
               </div>
               <p className="text-sm text-slate-600 mt-1">{n.body}</p>
@@ -623,12 +623,12 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (message
         <SectionTitle icon={<User size={22} />} title="Profile" subtitle={`Guest account ${profile.user_code}`} />
         <div className="grid sm:grid-cols-2 gap-5">
           {(['first_name', 'middle_name', 'last_name'] as const).map((key, i) => <div key={key}><label htmlFor={'profile-' + key} className="block text-sm font-medium text-slate-700 mb-1.5">{['First name *', 'Middle name (optional)', 'Last name *'][i]}</label><input id={'profile-' + key} autoComplete={['given-name', 'additional-name', 'family-name'][i]} maxLength={100} required={i !== 1} value={form[key]} onChange={set(key)} className={inputClass(errors[key])} disabled={busy} /><FieldError message={errors[key]} /></div>)}
-          <div><label htmlFor="guest-profile-email" className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label><input id="guest-profile-email" value={profile.email} disabled className={`${inputClass()} bg-slate-50 text-slate-500`} /><p className="text-xs text-slate-400 mt-1">Your sign-in email cannot be changed here.</p></div>
-          <div><label htmlFor="guest-profile-contact" className="block text-sm font-medium text-slate-700 mb-1.5">Contact number *</label><input id="guest-profile-contact" aria-invalid={!!errors.contact_number} type="tel" value={form.contact_number} onChange={set('contact_number')} className={inputClass(errors.contact_number)} disabled={busy} /><FieldError message={errors.contact_number} /></div>
-          <div className="sm:col-span-2"><label htmlFor="guest-profile-affiliation" className="block text-sm font-medium text-slate-700 mb-1.5">Company / affiliation <span className="text-slate-400">(optional)</span></label><input id="guest-profile-affiliation" value={form.affiliation} onChange={set('affiliation')} className={inputClass(errors.affiliation)} disabled={busy} /></div>
+          <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label><input value={profile.email} disabled className={`${inputClass()} bg-slate-50 text-slate-500`} /><p className="text-xs text-slate-400 mt-1">Your sign-in email cannot be changed here.</p></div>
+          <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Contact number *</label><input type="tel" value={form.contact_number} onChange={set('contact_number')} className={inputClass(errors.contact_number)} disabled={busy} /><FieldError message={errors.contact_number} /></div>
+          <div className="sm:col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1.5">Company / affiliation <span className="text-slate-400">(optional)</span></label><input value={form.affiliation} onChange={set('affiliation')} className={inputClass(errors.affiliation)} disabled={busy} /></div>
         </div>
         {error && <p className="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3" role="alert">{error}</p>}
-        <div className="mt-6 flex sm:justify-end"><button type="submit" disabled={busy} data-variant="primary" className="pass-button w-full sm:w-auto px-5 py-3 rounded-xl bg-[#132A4A] hover:bg-blue-900 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : 'Save Profile'}</button></div>
+        <div className="mt-6 flex sm:justify-end"><button type="submit" disabled={busy} className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#080677] hover:bg-blue-900 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : 'Save Profile'}</button></div>
         <p className="text-xs text-slate-400 mt-4">Member since {formatCampusDateTime(profile.member_since)}</p>
       </Card>
     </form>

@@ -7,7 +7,7 @@ import { jsonFetch } from '../../lib/http';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { StatCard, Card, PageHeader } from '../../components/ui';
+import { StatCard, Card } from '../../components/ui';
 import { Users, Car, CreditCard, UserCheck, AlertTriangle, TrendingUp, Activity, ArrowRight } from 'lucide-react';
 import { formatCampusDate, formatCampusDateTime } from '../../lib/datetime';
 import { apiRequest } from '../../lib/apiClient';
@@ -62,11 +62,14 @@ function AdminDashboard() {
   return (
 
     <div className="pass-dashboard animate-fadein space-y-6">
-      <PageHeader title="Administrative Dashboard" subtitle={`System overview · ${formatCampusDate(new Date(), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`} />
+      <div>
+        <h1 className="text-2xl font-bold text-[#080677]">Administrative Dashboard</h1>
+        <p className="text-sm text-slate-500 mt-1">System overview — {formatCampusDate(new Date(), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+      </div>
 
       {/* Summary Cards */}
       {dashboardError && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {dashboardData ? 'Showing the last loaded figures. ' + dashboardError : dashboardError}
         </div>
       )}
@@ -74,7 +77,7 @@ function AdminDashboard() {
       <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
         <StatCard
           to="/app/users" label="Total Users"
-          value={dashboardData ? String(dashboardData.summary.total_users) : dashboardError ? '—' : '...'}
+          value={dashboardData ? String(dashboardData.summary.total_users) : '...'}
           icon={<Users size={20} />}
           color="blue"
           sub="Registered accounts"
@@ -82,7 +85,7 @@ function AdminDashboard() {
 
         <StatCard
           to="/app/users" label="Vehicles"
-          value={dashboardData ? String(dashboardData.summary.total_vehicles) : dashboardError ? '—' : '...'}
+          value={dashboardData ? String(dashboardData.summary.total_vehicles) : '...'}
           icon={<Car size={20} />}
           color="sky"
           sub="Registered vehicles"
@@ -90,13 +93,13 @@ function AdminDashboard() {
 
         <StatCard
           to="/app/rfid" label="RFID Tags"
-          value={dashboardData ? String(dashboardData.summary.total_rfid_tags) : dashboardError ? '—' : '...'}
+          value={dashboardData ? String(dashboardData.summary.total_rfid_tags) : '...'}
           icon={<CreditCard size={20} />}
-          color="navy"
+          color="purple"
           sub={
             dashboardData
               ? `${dashboardData.summary.available_rfid_tags} available`
-              : dashboardError ? 'Figures unavailable' : 'Loading RFID tags...'
+              : 'Loading RFID tags...'
           }
         />
 
@@ -131,8 +134,8 @@ function AdminDashboard() {
               { label: 'View Reports', to: '/app/reports', icon: <Activity size={16} /> },
             ].map(a => (
               <Link key={a.label} to={a.to}
-                className="pass-quick-action">
-                {a.icon} <span className="flex-1">{a.label}</span><ArrowRight size={15} aria-hidden="true" />
+                className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] transition-colors text-sm font-medium">
+                {a.icon} {a.label}
               </Link>
             ))}
           </div>
@@ -203,12 +206,15 @@ function ParkingStaffDashboard() {
 
   const d = dashboard;
   const count = (kind: StaffRecordKind, total: number | undefined) =>
-    recordKind === kind && recordTotal !== null ? recordTotal : total ?? (error ? '—' : '...');
+    recordKind === kind && recordTotal !== null ? recordTotal : total ?? '...';
   const openRecords = (kind: StaffRecordKind) => { setRecordTotal(null); setRecordKind(kind); };
 
   return (
     <div className="pass-dashboard animate-fadein space-y-6">
-      <PageHeader title="Parking Staff Dashboard" subtitle={d ? `${d.campus_date} (Manila time)` : undefined} />
+      <div>
+        <h1 className="text-2xl font-bold text-[#080677]">Parking Staff Dashboard</h1>
+        {d && <p className="text-sm text-slate-500 mt-1">{d.campus_date} (Manila time)</p>}
+      </div>
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4">
@@ -242,8 +248,8 @@ function ParkingStaffDashboard() {
                   <li key={a.id} className="flex items-start gap-3 py-2 border-b border-slate-100 last:border-0">
                     <span className={`text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${l.tone}`}>{l.tag}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-slate-700 truncate"><span className="font-mono font-semibold text-[#132A4A]">{a.plate_number ?? 'Unknown'}</span>{a.category ? <span className="text-xs text-slate-400 capitalize"> · {a.category}</span> : null}</p>
-                      <p className="text-xs text-slate-500 break-words">{l.text}</p>
+                      <p className="text-sm text-slate-700 truncate"><span className="font-mono font-semibold text-[#080677]">{a.plate_number ?? 'Unknown'}</span>{a.category ? <span className="text-xs text-slate-400 capitalize"> · {a.category}</span> : null}</p>
+                      <p className="text-xs text-slate-500 truncate">{l.text}</p>
                     </div>
                     <span className="text-[11px] text-slate-400 shrink-0">{formatCampusDateTime(a.at, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })}</span>
                   </li>

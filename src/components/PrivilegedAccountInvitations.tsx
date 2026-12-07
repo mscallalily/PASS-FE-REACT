@@ -74,7 +74,7 @@ export function PrivilegedInvitationStatus({ userId }: { userId: string }) {
   }
   if (loaded && !setup && !error) return null;
   return <section className="rounded-xl border border-blue-100 bg-blue-50 p-3 space-y-2 text-sm">
-    <h3 className="font-semibold text-[#132A4A]">Account activation</h3>
+    <h3 className="font-semibold text-[#080677]">Account activation</h3>
     {!loaded ? <p role="status">Loading invitation status…</p> : setup && <>
       <p>{!setup.required ? 'Setup complete' : setup.expired ? 'Invitation expired' : setup.step === 'change_password' ? 'Email activated · password change required' : 'Waiting for email activation'}</p>
       {setup.required && <><p className="text-xs text-slate-600">{setup.delivery === 'failed' ? 'Email delivery failed. Resend the invitation.' : setup.delivery === 'pending' ? 'Email delivery is pending.' : 'Mail server accepted the email. Inbox delivery must be confirmed by the recipient.'}</p><Button type="button" variant="outline" disabled={busy || wait > 0} onClick={() => void resend()}><RefreshCw size={14} />{busy ? 'Sending…' : wait ? `Resend available in ${wait}s` : 'Resend invitation'}</Button></>}

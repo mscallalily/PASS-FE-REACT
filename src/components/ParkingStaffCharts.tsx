@@ -22,7 +22,7 @@ export default function ParkingStaffCharts() {
     <div className="flex flex-wrap items-end gap-3">
       <div role="group" aria-label="Chart period" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
         {PERIODS.map(([value, label]) => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)}
-          className={`min-h-9 rounded-lg px-3 text-sm ${days === value ? 'bg-white font-semibold text-[#132A4A] shadow-sm' : 'text-slate-500'}`}>{label}</button>)}
+          className={`min-h-9 rounded-lg px-3 text-sm ${days === value ? 'bg-white font-semibold text-[#080677] shadow-sm' : 'text-slate-500'}`}>{label}</button>)}
       </div>
       <Select label="Access method" value={method} onChange={event => setMethod(event.target.value)}>
         <option value="all">All methods</option><option value="rfid">RFID</option><option value="qr">Visitor QR</option><option value="manual">Staff override</option>
