@@ -15,14 +15,14 @@ export function Badge({ children, variant = 'default' }: { children: ReactNode; 
     default: 'bg-slate-100 text-slate-600 border border-slate-200',
     purple: 'bg-purple-100 text-purple-700 border border-purple-200',
   };
-  return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${cls[variant]}`}>{children}</span>;
+  return <span className={`pass-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${cls[variant]}`}>{children}</span>;
 }
 
 export function statusBadge(status: string): BadgeVariant {
   const map: Record<string, BadgeVariant> = {
-    active: 'success', approved: 'success', granted: 'success', 'checked-out': 'default', completed: 'success', resolved: 'success', authorized: 'success', valid: 'success',
+    active: 'success', approved: 'success', granted: 'success', available: 'success', 'checked-out': 'default', completed: 'success', resolved: 'success', authorized: 'success', valid: 'success',
     pending: 'warning', 'pending-review': 'warning', 'under-review': 'warning', ongoing: 'warning',
-    suspended: 'danger', denied: 'danger', rejected: 'danger', expired: 'danger', open: 'danger', 'access-denied': 'danger', invalid: 'danger', dismissed: 'default',
+    suspended: 'danger', denied: 'danger', rejected: 'danger', occupied: 'danger', expired: 'danger', open: 'danger', 'access-denied': 'danger', invalid: 'danger', dismissed: 'default',
     'checked-in': 'info', unassigned: 'default', maintenance: 'purple', reserved: 'purple', warning: 'warning', success: 'success',
   };
   return map[status] ?? 'default';
@@ -36,18 +36,18 @@ export function Button({
   children: ReactNode; variant?: BtnVariant; className?: string; onClick?: () => void;
   type?: 'button' | 'submit'; disabled?: boolean; size?: 'sm' | 'md' | 'lg';
 }) {
-  const base = 'min-h-11 justify-center whitespace-normal text-center inline-flex items-center gap-2 font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed';
+  const base = 'pass-button min-h-11 justify-center whitespace-normal text-center inline-flex items-center gap-2 font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed';
   const sz = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm', lg: 'px-6 py-3 text-base' };
   const vars: Record<BtnVariant, string> = {
-    primary: 'bg-[#080677] hover:bg-[#0a0a99] text-white focus:ring-[#080677]',
-    secondary: 'bg-[#96D1F2] hover:bg-[#7fc3ea] text-[#080677] focus:ring-[#080677]',
+    primary: 'bg-[#132A4A] hover:bg-[#1D4ED8] text-white focus:ring-[#132A4A]',
+    secondary: 'bg-[#BFDBFE] hover:bg-[#7fc3ea] text-[#132A4A] focus:ring-[#132A4A]',
     danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
-    ghost: 'bg-transparent hover:bg-blue-50 text-[#080677] focus:ring-[#080677]',
-    outline: 'border border-[#080677] text-[#080677] hover:bg-blue-50 focus:ring-[#080677] bg-white',
-    success: 'bg-green-600 hover:bg-green-700 text-white focus:ring-green-500',
+    ghost: 'bg-transparent hover:bg-blue-50 text-[#132A4A] focus:ring-[#132A4A]',
+    outline: 'border border-[#132A4A] text-[#132A4A] hover:bg-blue-50 focus:ring-[#132A4A] bg-white',
+    success: 'bg-green-700 hover:bg-green-800 text-white focus:ring-green-500',
   };
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${sz[size]} ${vars[variant]} ${className}`}>
+    <button type={type} onClick={onClick} disabled={disabled} data-variant={variant} className={`${base} ${sz[size]} ${vars[variant]} ${className}`}>
       {children}
     </button>
   );
@@ -55,21 +55,21 @@ export function Button({
 
 // Card
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`min-w-0 bg-white rounded-xl shadow-sm border border-blue-100 ${className}`}>{children}</div>;
+  return <div className={`pass-card min-w-0 bg-white rounded-xl shadow-sm border border-slate-200 ${className}`}>{children}</div>;
 }
 
 // Input
 export function Input({ label, error, hint, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; hint?: string }) {
   const generatedId = React.useId(), id = props.id || generatedId;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className="pass-field flex min-w-0 flex-col gap-1">
       {label && <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}{props.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>}
       <input
         {...props}
         id={id}
         aria-invalid={error ? true : props['aria-invalid']}
         aria-describedby={[props['aria-describedby'], hint ? id + '-hint' : null, error ? id + '-error' : null].filter(Boolean).join(' ') || undefined}
-        className={`w-full min-w-0 min-h-11 border ${error ? 'border-red-400' : 'border-slate-200'} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
+        className={`pass-control w-full min-w-0 min-h-11 border ${error ? 'border-red-400' : 'border-slate-200'} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
       />
       {hint && <p id={id + '-hint'} className="text-xs text-slate-500">{hint}</p>}
       {error && <p id={id + '-error'} role="alert" className="text-xs text-red-600">{error}</p>}
@@ -81,14 +81,14 @@ export function Input({ label, error, hint, className = '', ...props }: React.In
 export function Select({ label, error, children, className = '', ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string }) {
   const generatedId = React.useId(), id = props.id || generatedId;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className="pass-field flex min-w-0 flex-col gap-1">
       {label && <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}{props.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>}
       <select
         {...props}
         id={id}
         aria-invalid={error ? true : props['aria-invalid']}
         aria-describedby={[props['aria-describedby'], error ? id + '-error' : null].filter(Boolean).join(' ') || undefined}
-        className={`w-full min-w-0 min-h-11 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
+        className={`pass-control w-full min-w-0 min-h-11 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent bg-white ${className}`}
       >
         {children}
       </select>
@@ -105,9 +105,9 @@ export function Modal({ open, onClose, title, children, size = 'md' }: {
   if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
   return (
-    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadein">
-      <div className={`bg-white rounded-2xl shadow-2xl w-full ${widths[size]} max-h-[90dvh] overflow-y-auto`}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="pass-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadein">
+      <div className={`pass-modal-panel bg-white rounded-2xl shadow-2xl w-full ${widths[size]} max-h-[90dvh] overflow-y-auto`}>
+        <div className="pass-modal-heading flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-lg">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors shrink-0"><X size={18} /></button>
         </div>
@@ -120,17 +120,17 @@ export function Modal({ open, onClose, title, children, size = 'md' }: {
 // Toast
 export function Toast({ message, type = 'success', onClose }: { message: string; type?: 'success' | 'error' | 'warning' | 'info'; onClose: () => void }) {
   const cfg = {
-    success: { icon: <CheckCircle size={18} />, cls: 'bg-green-600' },
+    success: { icon: <CheckCircle size={18} />, cls: 'bg-green-700' },
     error: { icon: <XCircle size={18} />, cls: 'bg-red-600' },
-    warning: { icon: <AlertTriangle size={18} />, cls: 'bg-amber-500' },
+    warning: { icon: <AlertTriangle size={18} />, cls: 'bg-amber-800' },
     info: { icon: <Info size={18} />, cls: 'bg-blue-600' },
   };
   const c = cfg[type];
   return (
-    <div className={`fixed top-5 right-5 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl text-white shadow-lg ${c.cls} animate-fadein max-w-sm`}>
+    <div role={type === 'error' ? 'alert' : 'status'} aria-atomic="true" className={`pass-toast fixed top-5 right-5 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl text-white shadow-lg ${c.cls} animate-fadein max-w-sm`}>
       {c.icon}
       <span className="text-sm font-medium">{message}</span>
-      <button onClick={onClose} className="ml-2 opacity-80 hover:opacity-100"><X size={16} /></button>
+      <button type="button" aria-label="Dismiss notification" onClick={onClose} className="ml-2 min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg opacity-80 hover:opacity-100"><X size={16} /></button>
     </div>
   );
 }
@@ -148,15 +148,15 @@ export function StatCard({ label, value, icon, color = 'blue', sub, to, onClick 
     amber: 'bg-amber-50 text-amber-600',
     purple: 'bg-purple-50 text-purple-600',
     sky: 'bg-sky-50 text-sky-600',
-    navy: 'bg-[#F4F7FB] text-[#080677]',
+    navy: 'bg-[#F5F7FB] text-[#132A4A]',
   };
   const content = (
-    <Card className="p-4 sm:p-5 h-full">
+    <Card className="pass-stat-card p-4 sm:p-5 h-full">
       <div className="flex flex-col-reverse sm:flex-row items-start justify-between gap-2">
         <div className="min-w-0 flex-1 break-words">
-          <p className="text-xs text-slate-500 font-medium uppercase tracking-wide">{label}</p>
-          <p className="text-2xl font-bold text-slate-800 mt-1">{value}</p>
-          {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+          <p className="pass-stat-label text-xs text-slate-500 font-medium">{label}</p>
+          <p className="pass-stat-value text-2xl font-bold text-slate-800 mt-1">{value}</p>
+          {sub && <p className="text-xs text-slate-500 mt-1">{sub}</p>}
         </div>
         <div className={`shrink-0 p-2 sm:p-3 rounded-xl ${colors[color] ?? colors.blue}`}>{icon}</div>
       </div>
@@ -175,19 +175,19 @@ export function Table({ columns, data, onRowClick }: {
 }) {
   if (data.length === 0) {
     return (
-      <div className="py-16 text-center text-slate-400">
+      <div className="pass-empty py-16 px-5 text-center text-slate-500">
         <Info size={32} className="mx-auto mb-2 opacity-40" />
-        <p className="text-sm">No records found.</p>
+        <p className="text-sm font-semibold text-slate-700">No records found.</p><p className="mt-1 text-xs">Try another search or adjust your filters.</p>
       </div>
     );
   }
   return (
-    <div className="min-w-0 overflow-x-auto">
+    <div className="pass-table-wrap min-w-0 overflow-x-auto">
       <table className="pass-responsive-table w-full text-sm">
         <thead>
           <tr className="border-b border-slate-100">
             {columns.map(c => (
-              <th key={c.key} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">{c.label}</th>
+              <th scope="col" key={c.key} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">{c.label}</th>
             ))}
           </tr>
         </thead>
@@ -196,6 +196,13 @@ export function Table({ columns, data, onRowClick }: {
             <tr
               key={i}
               onClick={() => onRowClick?.(row)}
+              tabIndex={onRowClick ? 0 : undefined}
+              aria-label={onRowClick ? `Open record ${i + 1}` : undefined}
+              onKeyDown={onRowClick ? event => {
+                if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault(); onRowClick(row);
+                }
+              } : undefined}
               className={`border-b border-slate-50 hover:bg-blue-50/50 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
             >
               {columns.map(c => (
@@ -216,7 +223,7 @@ export function BackToDashboard() {
   return (
     <Link
       to="/app/dashboard"
-      className="inline-flex items-center gap-1.5 mb-2 -ml-2 px-2 py-1 rounded-lg text-sm font-medium text-[#2563EB] hover:text-[#080677] hover:bg-blue-50 transition-colors focus:outline-none focus:ring-2 focus:ring-[#080677] focus:ring-offset-1"
+      className="inline-flex items-center gap-1.5 mb-2 -ml-2 px-2 py-1 rounded-lg text-sm font-medium text-[#2563EB] hover:text-[#132A4A] hover:bg-blue-50 transition-colors focus:outline-none focus:ring-2 focus:ring-[#132A4A] focus:ring-offset-1"
     >
       <ArrowLeft size={16} className="shrink-0" />
       Back to Dashboard
@@ -229,10 +236,10 @@ export function PageHeader({ title, subtitle, action, backToDashboard = false }:
   title: string; subtitle?: string; action?: ReactNode; backToDashboard?: boolean;
 }) {
   return (
-    <div className="min-w-0 flex items-start justify-between mb-6 flex-wrap gap-3">
+    <div className="pass-page-header min-w-0 flex items-start justify-between mb-6 flex-wrap gap-3">
       <div>
         {backToDashboard && <BackToDashboard />}
-        <h1 className="text-xl font-bold text-[#080677]">{title}</h1>
+        <h1 className="text-xl font-bold text-[#132A4A]">{title}</h1>
         {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
       {action && <div>{action}</div>}
@@ -257,14 +264,28 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
 }
 
 // Tabs
+/** Arrow-key navigation invokes the same click handlers as pointer interaction. */
+export function navigateTabs(event: React.KeyboardEvent<HTMLElement>) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'));
+  const index = tabs.indexOf(event.target as HTMLButtonElement);
+  if (index < 0 || tabs.length < 2) return;
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+}
+
 export function Tabs({ tabs, active, onChange }: { tabs: string[]; active: string; onChange: (t: string) => void }) {
   // A single tab is just a duplicate of the page title, so don't render it.
   if (tabs.length < 2) return null;
   return (
-    <div className="flex gap-1 border-b border-slate-200 mb-6 flex-wrap">
+    <div role="group" aria-label="Page sections" className="pass-tabs flex gap-1 border-b border-slate-200 mb-6 flex-wrap">
       {tabs.map(t => (
         <button
           key={t}
+          type="button"
+          aria-pressed={active === t}
           onClick={() => onChange(t)}
           className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
             active === t ? 'border-[#2563EB] text-[#2563EB]' : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -282,14 +303,15 @@ export function SearchBar({ value, onChange, placeholder = 'Search...', children
   value: string; onChange: (v: string) => void; placeholder?: string; children?: ReactNode;
 }) {
   return (
-    <div className="flex gap-3 flex-wrap mb-5">
+    <div className="pass-searchbar flex gap-3 flex-wrap mb-5">
       <div className="relative w-full flex-[1_0_100%] sm:flex-1 min-w-0 sm:min-w-[200px]">
         <input
           type="search"
+          aria-label={placeholder}
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full min-w-0 min-h-11 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] bg-white"
+          className="pass-control w-full min-w-0 min-h-11 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] bg-white"
         />
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
       </div>
@@ -306,8 +328,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label || 'Toggle setting'}
         onClick={() => onChange(!checked)}
-        className={`relative w-10 h-5 rounded-full transition-colors ${checked ? 'bg-[#080677]' : 'bg-slate-300'}`}
+        className={`relative w-10 h-5 rounded-full transition-colors ${checked ? 'bg-[#132A4A]' : 'bg-slate-300'}`}
       >
         <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
       </button>
@@ -319,12 +342,12 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 // Empty state
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div className="pass-empty flex flex-col items-center justify-center py-16 px-5 text-center">
       <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4">
         <Info size={28} className="text-blue-300" />
       </div>
       <h3 className="font-semibold text-slate-600 mb-1">{title}</h3>
-      {description && <p className="text-sm text-slate-400 max-w-sm">{description}</p>}
+      {description && <p className="text-sm text-slate-500 max-w-sm">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -333,7 +356,7 @@ export function EmptyState({ title, description, action }: { title: string; desc
 // Loading spinner
 export function Spinner({ size = 24 }: { size?: number }) {
   return (
-    <svg className="animate-spin text-[#2563EB]" width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <svg role="status" aria-label="Loading" className="animate-spin text-[#2563EB]" width={size} height={size} viewBox="0 0 24 24" fill="none">
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
     </svg>
@@ -352,7 +375,7 @@ export function Pagination({ page, total, perPage, onChange }: { page: number; t
         {Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - page) <= 1).map((p, index, visible) => <React.Fragment key={p}>{index > 0 && p - visible[index - 1] > 1 && <span className="self-center text-slate-400">…</span>}
           <button key={p} onClick={() => onChange(p)}
             aria-current={p === page ? 'page' : undefined}
-            className={`min-w-11 min-h-11 rounded-lg text-xs font-medium transition-colors ${p === page ? 'bg-[#080677] text-white' : 'text-slate-500 hover:bg-blue-50'}`}>
+            className={`min-w-11 min-h-11 rounded-lg text-xs font-medium transition-colors ${p === page ? 'bg-[#132A4A] text-white' : 'text-slate-500 hover:bg-blue-50'}`}>
             {p}
           </button></React.Fragment>)}
         <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)} className="min-h-11 px-3 rounded-lg text-sm disabled:opacity-40">Next</button>

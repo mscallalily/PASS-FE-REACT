@@ -21,7 +21,7 @@ export function DyciLogo({ onDark = false, className = 'h-9' }: { onDark?: boole
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <span className={`inline-flex items-center font-bold tracking-wide ${onDark ? 'text-white' : 'text-[#080677]'}`}>
+      <span className={`inline-flex items-center font-bold tracking-wide ${onDark ? 'text-white' : 'text-[#132A4A]'}`}>
         {BRAND.institutionShort}
       </span>
     );
@@ -65,11 +65,11 @@ export function BrandLockup({ onDark = false, compact = false }: { onDark?: bool
 export function CampusPhoto({ className = '', children }: { className?: string; children?: ReactNode }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className={`relative overflow-hidden bg-[#080677] ${className}`}>
+    <div className={`relative overflow-hidden bg-[#132A4A] ${className}`}>
       {!failed && (
         <FallbackImg srcs={BRAND.banner} alt="" className="absolute inset-0 w-full h-full object-cover" onFail={() => setFailed(true)} />
       )}
-      <div className="absolute inset-0 bg-[#080677]/75" />
+      <div className="absolute inset-0 bg-[#132A4A]/75" />
       <div className="relative h-full">{children}</div>
     </div>
   );

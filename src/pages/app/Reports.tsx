@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Download, Printer, RefreshCw, SlidersHorizontal, ChevronRight, BarChart3, Table2 } from "lucide-react"
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Cell } from "recharts"
-import { PageHeader, Card, Button, Input, Select, Table, Modal, Badge } from "../../components/ui"
+import { PageHeader, Card, Button, Input, Select, Table, Modal, Badge, navigateTabs } from "../../components/ui"
 import { Legend, useHidden, Donut, ChartState, SERIES, TOOLTIP_STYLE, AXIS, type Slice } from "../../components/AdminDashboardCharts"
 import { apiRequest, apiBlob } from "../../lib/apiClient"
 import { formatCampusDateTime } from "../../lib/datetime"
@@ -115,7 +115,7 @@ function FilterForm({ type, draft, setDraft, areas, analytics, loading, dirty, o
     <form onSubmit={submit}>
       <div className="mb-3 flex flex-wrap gap-1.5">
         {[["today", "Today"], ["yesterday", "Yesterday"], ["7", "7 days"], ["30", "30 days"], ["year", "This year"]].map(([key, text]) => (
-          <button key={key} type="button" onClick={() => preset(key)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-600 hover:border-[#080677]">{text}</button>
+          <button key={key} type="button" onClick={() => preset(key)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-600 hover:border-[#132A4A]">{text}</button>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -436,7 +436,7 @@ export default function Reports() {
                 {type.category === "releases" && row[key] === "used" ? "Released" : label(String(row[key] ?? "—"))}
               </Badge>
             ) : (
-              <span className={key === "plate_number" ? "font-mono font-semibold text-[#080677]" : "break-words"}>{display(row[key], key)}</span>
+              <span className={key === "plate_number" ? "font-mono font-semibold text-[#132A4A]" : "break-words"}>{display(row[key], key)}</span>
             ),
         }))
     : []
@@ -454,10 +454,10 @@ export default function Reports() {
           </div>
         )}
       />
-      <div role="tablist" aria-label="Reports and Analytics views" className="flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
+      <div role="tablist" aria-label="Reports and Analytics views" onKeyDown={navigateTabs} className="pass-tabs flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
         {([["reports", "Reports", <Table2 key="r" size={15} />], ["analytics", "Analytics", <BarChart3 key="a" size={15} />]] as const).map(([key, text, icon]) => (
-          <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => go({ view: key, filters: keepDates() })}
-            className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-4 text-sm " + (view === key ? "bg-white font-semibold text-[#080677] shadow-sm" : "text-slate-500")}>
+          <button key={key} type="button" role="tab" tabIndex={view === key ? 0 : -1} aria-selected={view === key} onClick={() => go({ view: key, filters: keepDates() })}
+            className={"inline-flex min-h-9 items-center gap-2 rounded-lg px-4 text-sm " + (view === key ? "bg-white font-semibold text-[#132A4A] shadow-sm" : "text-slate-500")}>
             {icon}{text}
           </button>
         ))}
@@ -489,7 +489,7 @@ export default function Reports() {
       )}
       {loading && !report && (
         <Card className="p-10 text-center">
-          <RefreshCw size={22} className="mx-auto animate-spin text-[#080677]" />
+          <RefreshCw size={22} className="mx-auto animate-spin text-[#132A4A]" />
           <p role="status" className="mt-3 text-sm text-slate-500">Loading matching PASS records…</p>
         </Card>
       )}
@@ -509,7 +509,7 @@ export default function Reports() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
               <div>
-                <h2 className="font-semibold text-[#080677]">{type.label}</h2>
+                <h2 className="font-semibold text-[#132A4A]">{type.label}</h2>
                 <p className="mt-1 text-xs text-slate-500">
                   {report.pagination.total} matching records · {applied.date_from} to {applied.date_to} · exports include every matching page
                 </p>

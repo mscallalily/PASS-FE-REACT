@@ -437,7 +437,7 @@ export default function UserManagement() {
                     label: 'Name',
                     render: (user: UserRow) => (
                       <div>
-                        <button type="button" className="text-left font-medium text-[#080677] hover:underline" onClick={() => setSelected(user)}>
+                        <button type="button" className="text-left font-medium text-[#132A4A] hover:underline" onClick={() => setSelected(user)}>
                           {user.name}
                         </button>
                         <p className="text-xs text-slate-400">
@@ -511,11 +511,11 @@ export default function UserManagement() {
             Role access reference. PASS enforces these permissions on the server.
           </p>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-xl border border-slate-200" role="region" aria-label="Role access reference" tabIndex={0}>
+            <table className="pass-permission-table w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-400 uppercase">
+                  <th scope="col" className="text-left py-3 px-4 text-xs font-semibold text-slate-400 uppercase">
                     Permission
                   </th>
                   {[
@@ -526,6 +526,7 @@ export default function UserManagement() {
                     'Student',
                   ].map((role) => (
                     <th
+                      scope="col"
                       key={role}
                       className="text-center py-3 px-3 text-xs font-semibold text-slate-400 uppercase whitespace-nowrap"
                     >
@@ -560,7 +561,9 @@ export default function UserManagement() {
                         {allowed ? (
                           <Check
                             size={16}
-                            className="text-green-500 mx-auto"
+                            aria-label="Allowed"
+                            role="img"
+                            className="text-green-700 mx-auto"
                           />
                         ) : (
                           <span className="text-slate-300">
@@ -591,7 +594,7 @@ export default function UserManagement() {
             footer={<>
               {['admin', 'parking_staff'].includes(selected.role) && <PrivilegedInvitationStatus userId={selected.id} />}
               {selected.schoolIdCheck && <section className="rounded-xl border border-blue-100 bg-blue-50 p-3 space-y-2 text-sm">
-                <h3 className="font-semibold text-[#080677]">ID document check · {ID_CHECK_LABELS[selected.schoolIdCheck.status] || selected.schoolIdCheck.status}</h3>
+                <h3 className="font-semibold text-[#132A4A]">ID document check · {ID_CHECK_LABELS[selected.schoolIdCheck.status] || selected.schoolIdCheck.status}</h3>
                 {Object.entries(selected.schoolIdCheck.checks ?? {}).map(([key, result]) => <p key={key}><strong className="capitalize">{result.result}:</strong> {result.detail}</p>)}
                 {selected.schoolIdCheck.reasons?.map(reason => <p key={reason} className="text-amber-800">{reason}</p>)}
               </section>}

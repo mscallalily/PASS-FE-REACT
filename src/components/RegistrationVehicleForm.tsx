@@ -296,7 +296,7 @@ export default function RegistrationVehicleForm({
         type="button"
         onClick={() => void save()}
         disabled={busy || !ready || (!cr && !retainCr) || !or}
-        className="w-full rounded-xl bg-blue-800 p-3 text-white disabled:opacity-50"
+        data-variant="primary" className="pass-button w-full rounded-xl bg-blue-800 p-3 text-white disabled:opacity-50"
       >
         {busy ? "Saving documents…" : "Save vehicle and continue"}
       </button>

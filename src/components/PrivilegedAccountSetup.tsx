@@ -83,12 +83,12 @@ function PrivilegedAccountSetup({ initial }: { initial: AccountSetupState }) {
     }
   }
 
-  return <main className="min-h-screen bg-[#F4F7FB] px-4 py-8 sm:py-12 flex items-center justify-center">
+  return <main className="min-h-screen bg-[#F5F7FB] px-4 py-8 sm:py-12 flex items-center justify-center">
     <div className="w-full max-w-lg min-w-0">
       <div className="flex justify-center mb-6"><PassMark size="xl" /></div>
       <section className="rounded-2xl bg-white border border-blue-100 shadow-lg p-5 sm:p-8">
         <ShieldCheck className="text-[#2563EB] mb-3" size={30} />
-        <h1 className="text-2xl font-bold text-[#080677]">Set up your PASS account</h1>
+        <h1 className="text-2xl font-bold text-[#132A4A]">Set up your PASS account</h1>
         <p className="text-sm text-slate-600 mt-2 break-all">{user?.email}</p>
         <ol className="my-6 grid grid-cols-3 gap-2 text-xs text-center" aria-label="Account setup steps">
           {['Temporary sign-in', 'Activate email', 'New password'].map((text, i) => <li key={text} className={`rounded-xl border p-2 ${i === 0 || (i === 1 && setup.step === 'change_password') ? 'bg-green-50 border-green-200 text-green-800' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>

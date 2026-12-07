@@ -45,9 +45,9 @@ export default function PendingAccountPage() {
       setChecking(false);
     }
   }
-  return <main className="min-h-screen bg-slate-50 p-6 flex items-center justify-center">
+  return <main className="pass-auth min-h-screen bg-slate-50 p-6 flex items-center justify-center">
     <section className="bg-white border rounded-2xl p-8 w-full max-w-lg">
-      <h1 className="text-2xl font-bold text-[#080677]">Your PASS application</h1>
+      <h1 className="text-2xl font-bold text-[#132A4A]">Your PASS application</h1>
       <p className="my-4 bg-amber-50 text-amber-800 rounded-xl p-4">{user?.canConsolidateRegistration ? 'Add your vehicle and OR/CR to complete one registration review.' : message}</p>
       <dl className="space-y-3 text-sm">
         <div><dt className="text-slate-500">Name</dt><dd className="break-words">{user?.name}</dd></div>
@@ -61,7 +61,7 @@ export default function PendingAccountPage() {
       {needsLicenseAction && <div className="my-5"><LicenseProvider><DriverLicenseVerification signup /></LicenseProvider></div>}
       {!user?.canConsolidateRegistration && <p className="text-sm text-slate-600 my-5">Check your account status or contact the reviewer for assistance.</p>}
       {checkError && <p role="alert" className="mb-3 text-sm text-red-700">{checkError}</p>}
-      <button disabled={checking} onClick={() => { void checkApproval(); }} className="bg-blue-700 text-white rounded-xl px-4 py-3 mr-3 disabled:opacity-60">{checking ? 'Checking approval status…' : 'Check approval status'}</button>
+      <button disabled={checking} onClick={() => { void checkApproval(); }} data-variant="primary" className="pass-button bg-blue-700 text-white rounded-xl px-4 py-3 mr-3 disabled:opacity-60">{checking ? 'Checking approval status…' : 'Check approval status'}</button>
       <button onClick={() => logout()} className="text-blue-700 underline">Sign out</button>
     </section>
   </main>;

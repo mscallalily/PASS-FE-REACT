@@ -90,13 +90,13 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center p-4">
+    <div className="pass-auth min-h-screen bg-[#F5F7FB] flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-3">
             <BrandLockup />
           </div>
-          <h1 className="text-xl font-bold text-[#080677]">Password Recovery</h1>
+          <h1 className="text-xl font-bold text-[#132A4A]">Password Recovery</h1>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg border border-blue-100 p-8">
@@ -118,7 +118,7 @@ export default function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => navigate('/login', { replace: true })}
-                className="w-full py-3 bg-[#2563EB] text-white font-semibold rounded-xl hover:bg-[#1D4ED8] transition-colors"
+                data-variant="primary" className="pass-button w-full py-3 bg-[#2563EB] text-white font-semibold rounded-xl hover:bg-[#1D4ED8] transition-colors"
               >
                 Go to Login
               </button>
@@ -255,7 +255,7 @@ export default function ResetPasswordPage() {
                         password.length < 8 ||
                         password !== confirmPassword
                       }
-                      className="w-full flex items-center justify-center gap-2 py-3 bg-[#2563EB] text-white font-semibold rounded-xl hover:bg-[#1D4ED8] transition-colors disabled:opacity-50"
+                      data-variant="primary" className="pass-button w-full flex items-center justify-center gap-2 py-3 bg-[#2563EB] text-white font-semibold rounded-xl hover:bg-[#1D4ED8] transition-colors disabled:opacity-50"
                     >
                       {loading && <LoaderCircle size={18} className="animate-spin" />}
                       {loading ? 'Resetting password...' : 'Reset Password'}

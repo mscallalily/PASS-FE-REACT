@@ -79,7 +79,7 @@ export default function ParkingMapView({ onUsePlan, showDesignDetails = true, ..
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium text-slate-500">Proposed campus parking layout</p>
         <button type="button" aria-pressed={showMeasurements} onClick={() => setShowMeasurements(value => !value)}
-          className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold inline-flex items-center gap-2 ${showMeasurements ? 'border-[#080677] bg-blue-50 text-[#080677]' : 'border-slate-200 text-slate-600 hover:bg-blue-50'}`}>
+          className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold inline-flex items-center gap-2 ${showMeasurements ? 'border-[#132A4A] bg-blue-50 text-[#132A4A]' : 'border-slate-200 text-slate-600 hover:bg-blue-50'}`}>
           <Ruler size={16} />{showMeasurements ? 'Hide measurements' : 'Show measurements'}
         </button>
       </div>
@@ -94,8 +94,8 @@ export default function ParkingMapView({ onUsePlan, showDesignDetails = true, ..
         : loadState === 'slow' ? '3D is taking longer to load. You can keep using the plan below.'
         : 'Loading 3D parking layout… You can use the plan while it loads.'}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onUsePlan} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#080677]">Use plan view</button>
-        {failed && <button type="button" onClick={() => setAttempt(value => value + 1)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#080677]">Try 3D again</button>}
+        <button type="button" onClick={onUsePlan} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#132A4A]">Use plan view</button>
+        {failed && <button type="button" onClick={() => setAttempt(value => value + 1)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#132A4A]">Try 3D again</button>}
       </div>
     </div>}
     {is3D && Renderer && loadState === 'ready'

@@ -20,7 +20,7 @@ export default function VisitorDocumentCheck({ requestId }: { requestId: number 
     return <div key={label} className="flex gap-2 py-2"><span className={color} aria-hidden="true">{check.result === 'pass' ? '✓' : check.result === 'fail' ? '×' : '?'}</span><div className="min-w-0"><p className="font-medium text-slate-700">{label} <span className={`text-xs ${color}`}>{check.result === 'pass' ? 'Matched' : check.result === 'fail' ? 'Mismatch' : 'Needs manual review'}</span></p><p className="text-xs leading-relaxed text-slate-500">{check.message}</p></div></div>;
   }
   return <section className="rounded-xl border border-slate-200 p-4 text-sm" aria-label="License document check">
-    <h4 className="font-semibold text-[#080677] mb-2">Driver’s license check</h4>
+    <h4 className="font-semibold text-[#132A4A] mb-2">Driver’s license check</h4>
     <Button size="sm" variant="outline" onClick={run} disabled={busy}>{busy ? 'Reading license…' : result ? 'Re-run automatic check' : 'Read driver’s license'}</Button>
     <div role="status">{busy && <p className="mt-2 text-xs text-slate-500">Keep this request open while the license photo is processed.</p>}{error && <p className="mt-2 text-red-700">{error}</p>}</div>
     {result && <div className="mt-3 divide-y divide-slate-100">{Object.entries(result.license.checks).map(([key, check]) => item(labels[key] ?? key, check))}<p className="py-2 text-xs text-slate-500 break-words">License read: {result.license.extracted.license_numbers?.join(', ') || 'Unreadable'} · Expiry: {result.license.extracted.expiry_date || 'Unreadable'}</p></div>}

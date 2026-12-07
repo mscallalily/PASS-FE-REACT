@@ -87,7 +87,7 @@ export default function GateSimulator({ onScanned }: { onScanned?: () => void })
             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Device">
               {([['rfid', 'RFID reader', <CreditCard key="r" size={14} />], ['qr', 'QR scanner', <QrCode key="q" size={14} />]] as const).map(([d, label, icon]) => (
                 <button key={d} type="button" onClick={() => { setDevice(d); setCredential(''); }} aria-pressed={device === d}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 ${device === d ? 'bg-[#080677] text-white' : 'text-slate-600 hover:bg-blue-50'}`}>
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 ${device === d ? 'bg-[#132A4A] text-white' : 'text-slate-600 hover:bg-blue-50'}`}>
                   {icon} {label}
                 </button>
               ))}
@@ -118,7 +118,7 @@ export default function GateSimulator({ onScanned }: { onScanned?: () => void })
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <Badge variant={tone(r.status)}>{r.status}</Badge>
                       <span className="text-xs text-slate-400">{r.at} · {r.device.toUpperCase()} · {r.direction === 'in' ? 'entry' : 'exit'}</span>
-                      {r.slot_code && <span className="ml-auto font-mono font-bold text-[#080677]">{r.slot_code}</span>}
+                      {r.slot_code && <span className="ml-auto font-mono font-bold text-[#132A4A]">{r.slot_code}</span>}
                     </div>
                     <p className="text-slate-600">{r.message}</p>
                   </li>

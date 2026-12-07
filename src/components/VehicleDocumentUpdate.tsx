@@ -69,13 +69,13 @@ export default function VehicleDocumentUpdate({ id, plate, validUntil, onSaved, 
     <Modal open onClose={close} title="Update Vehicle Documents">
       <div className="space-y-4">
         <p className="text-sm text-slate-600">
-          <span className="font-mono font-bold text-[#080677]">{plate}</span>
+          <span className="font-mono font-bold text-[#132A4A]">{plate}</span>
           {validUntil && <> · Registration valid until <strong className="text-slate-800">{formatCampusDate(validUntil)}</strong></>}
         </p>
         <div role="radiogroup" aria-label="Document to update" className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-1">
           {CHOICES.map(([value, label]) => (
             <button key={value} type="button" role="radio" aria-checked={choice === value} disabled={busy} onClick={() => choose(value)}
-              className={`min-h-10 rounded-lg px-4 py-2 text-sm font-semibold ${choice === value ? "bg-[#080677] text-white shadow-sm" : "text-slate-600 hover:bg-white"}`}>
+              className={`min-h-10 rounded-lg px-4 py-2 text-sm font-semibold ${choice === value ? "bg-[#132A4A] text-white shadow-sm" : "text-slate-600 hover:bg-white"}`}>
               {label}
             </button>
           ))}

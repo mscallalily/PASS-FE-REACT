@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Badge, Button, Modal, SearchBar, Table } from './ui';
+import { Badge, Button, Modal, SearchBar, Table, navigateTabs } from './ui';
 import ListPager, { PAGE_SIZES } from './ListPager';
 import { apiRequest, ApiError } from '../lib/apiClient';
 import { listMeta, listPath, type ListMeta } from '../lib/listPage';
@@ -46,9 +46,9 @@ export default function RfidHolderAssignment({ onAssigned }: { onAssigned: () =>
   return (
     <div className="border-b border-slate-100">
       <div className="px-5 pt-5 pb-3 space-y-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="RFID status">
-          {tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => { setFilter(key); setPage(1); }}
-            className={`min-h-9 rounded-lg px-3 text-sm font-medium ${filter === key ? 'bg-[#080677] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{label} ({summary[key]})</button>)}
+        <div className="pass-tabs flex flex-wrap gap-2" role="tablist" aria-label="RFID status" onKeyDown={navigateTabs}>
+          {tabs.map(([key, label]) => <button key={key} type="button" role="tab" tabIndex={filter === key ? 0 : -1} aria-selected={filter === key} onClick={() => { setFilter(key); setPage(1); }}
+            className={`min-h-9 rounded-lg px-3 text-sm font-medium ${filter === key ? 'bg-[#132A4A] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{label} ({summary[key]})</button>)}
         </div>
         <SearchBar value={search} onChange={value => { setSearch(value.slice(0, 100)); setPage(1); }} placeholder="Search by name, ID number, plate, or RFID UID..." />
       </div>
@@ -57,7 +57,7 @@ export default function RfidHolderAssignment({ onAssigned }: { onAssigned: () =>
       {rows === null && !error ? <p className="py-10 text-center text-sm text-slate-400">Loading users...</p> : (
         <Table
           columns={[
-            { key: 'uid', label: 'RFID UID', render: (r: RfidHolder) => r.tag_uid ? <span className="font-mono text-xs font-semibold text-[#080677] break-all">{r.tag_uid}</span> : <span className="text-slate-300">—</span> },
+            { key: 'uid', label: 'RFID UID', render: (r: RfidHolder) => r.tag_uid ? <span className="font-mono text-xs font-semibold text-[#132A4A] break-all">{r.tag_uid}</span> : <span className="text-slate-300">—</span> },
             { key: 'name', label: 'Assigned User', render: (r: RfidHolder) => <div><p>{r.full_name ?? '—'}</p><p className="text-xs text-slate-400">{TYPE_LABEL[r.user_type] ?? r.user_type}</p></div> },
             { key: 'vehicle', label: 'Vehicle', render: (r: RfidHolder) => r.vehicle_id ? <div><p className="font-mono">{r.plate_number}</p><p className="text-xs text-slate-400">{r.vehicle ?? r.vehicle_type ?? ''}</p></div> : <span className="text-slate-300 italic">No vehicle</span> },
             { key: 'status', label: 'Status', render: (r: RfidHolder) => { const [text, tone] = CREDENTIAL_STATUS[r.credential_status ?? (r.rfid_status === 'assigned' ? 'issued' : 'not_assigned')]; return <Badge variant={tone}>{text}</Badge>; } },
@@ -143,7 +143,7 @@ export function ScanDialog({ holder, onClose, onAssigned }: { holder: RfidHolder
     <Modal open onClose={() => { void close(); }} title="Assign RFID">
       <div className="space-y-4 p-6">
         <div className="rounded-xl border border-slate-200 p-4 text-sm">
-          <p className="font-semibold text-[#080677]">{holder.full_name ?? '—'}</p>
+          <p className="font-semibold text-[#132A4A]">{holder.full_name ?? '—'}</p>
           <p className="text-slate-500">{TYPE_LABEL[holder.user_type] ?? holder.user_type} · <span className="font-mono">{holder.id_number}</span></p>
           <p className="mt-1"><span className="font-mono">{holder.plate_number}</span>{holder.vehicle ? ` · ${holder.vehicle}` : ''}</p>
           <p className="mt-2 text-xs text-slate-500">Compare the person, vehicle and plate with this record before scanning.</p>
@@ -153,7 +153,7 @@ export function ScanDialog({ holder, onClose, onAssigned }: { holder: RfidHolder
           <label htmlFor="rfid-assign-scan" className="block text-sm font-medium text-slate-700">Waiting for RFID Scan</label>
           <input id="rfid-assign-scan" ref={field} onKeyDown={onReaderKey} onPaste={e => e.preventDefault()} autoComplete="off" spellCheck={false} disabled={state === 'checking'}
             placeholder={state === 'checking' ? 'Checking sticker…' : 'Present one RFID sticker to the desk reader'} aria-describedby="rfid-assign-help"
-            className="w-full min-h-11 rounded-lg border border-[#080677] bg-[#F4F7FB] px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#080677]"/>
+            className="w-full min-h-11 rounded-lg border border-[#132A4A] bg-[#F5F7FB] px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#132A4A]"/>
           <p id="rfid-assign-help" className="text-xs text-slate-500">Keep this field selected. The UID is read from the scanner; it cannot be typed. Scanning ends in {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}.</p>
         </div>}
         {state === 'confirm_new' && <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
@@ -185,7 +185,7 @@ function RevokeDialog({ holder, onClose, onRevoked }: { holder: RfidHolder; onCl
   return (
     <Modal open onClose={() => { if (!busy) onClose(); }} title="Revoke RFID" size="sm">
       <div className="space-y-4">
-        <p className="text-sm text-slate-600"><span className="font-mono font-semibold text-[#080677]">{holder.tag_uid}</span> · {holder.full_name ?? holder.id_number} · <span className="font-mono">{holder.plate_number}</span></p>
+        <p className="text-sm text-slate-600"><span className="font-mono font-semibold text-[#132A4A]">{holder.tag_uid}</span> · {holder.full_name ?? holder.id_number} · <span className="font-mono">{holder.plate_number}</span></p>
         <p className="text-sm text-slate-600">Future entry scans will be denied. The sticker is not returned to Available.</p>
         <label htmlFor="rfid-revoke-reason" className="block text-sm font-medium text-slate-700">Reason</label>
         <textarea id="rfid-revoke-reason" rows={3} maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} className="w-full rounded-xl border border-slate-200 p-3 text-sm" />

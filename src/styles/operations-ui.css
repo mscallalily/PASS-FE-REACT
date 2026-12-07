@@ -1,32 +1,32 @@
 .pass-stat-link { display: block; min-width: 0; border-radius: 13px; text-decoration: none; }
 .pass-stat-link > div { transition: border-color .15s, box-shadow .15s, transform .15s; }
-.pass-stat-link:hover > div { border-color: #a5b4fc; box-shadow: 0 6px 18px #0806770a; transform: translateY(-2px); }
+.pass-stat-link:hover > div { border-color: #a5b4fc; box-shadow: 0 6px 18px #132A4A0a; transform: translateY(-2px); }
 .pass-stat-link:focus-visible { outline: 2px solid #4f46e5; outline-offset: 4px; }
 .pass-stat-detail { display: flex; align-items: center; gap: 6px; color: #4338ca; font-size: 11px; font-weight: 600; margin-top: 14px; }
 .pass-dashboard h1 { letter-spacing: -.025em; }
-.pass-dashboard .pass-stat-link > div { border-color: #e2e8f0; box-shadow: 0 2px 5px #08067704; }
-.pass-dashboard-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; border: 1px solid #dbe3f3; border-left: 4px solid #080677; background: linear-gradient(110deg,#f0f3ff,#fff); padding: 20px 24px; border-radius: 13px; }
-.pass-dashboard-next h2 { color: #080677; font-weight: 700; font-size: 16px; }
+.pass-dashboard .pass-stat-link > div { border-color: #e2e8f0; box-shadow: 0 2px 5px #132A4A04; }
+.pass-dashboard-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; border: 1px solid #dbe3f3; border-left: 4px solid #132A4A; background: linear-gradient(110deg,#f0f3ff,#fff); padding: 20px 24px; border-radius: 13px; }
+.pass-dashboard-next h2 { color: #132A4A; font-weight: 700; font-size: 16px; }
 .pass-dashboard-next p:not(.pass-eyebrow) { font-size: 13px; color: #64748b; margin-top: 5px; }
 .pass-eyebrow { color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: .1em; line-height: 1.6; margin-bottom: 4px; }
-.pass-action-link { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; border-radius: 9px; padding: 11px 16px; background: #080677; color: white; font-size: 13px; font-weight: 600; }
-.pass-quick-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 78px; border: 1px solid #dbe3f3; border-radius: 12px; padding: 16px; font-size: 13px; font-weight: 600; color: #080677; background: #f8faff; }
+.pass-action-link { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; border-radius: 9px; padding: 11px 16px; background: #132A4A; color: white; font-size: 13px; font-weight: 600; }
+.pass-quick-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 78px; border: 1px solid #dbe3f3; border-radius: 12px; padding: 16px; font-size: 13px; font-weight: 600; color: #132A4A; background: #f8faff; }
 .pass-quick-action:hover { background: #eef2ff; border-color: #a5b4fc; }
 .pass-action-link:focus-visible, .pass-quick-action:focus-visible, .pass-notifications button:focus-visible, .pass-notification-actions a:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }
 .pass-verification { display: grid; grid-template-columns: minmax(260px,.8fr) minmax(0,1.4fr); gap: 24px; align-items: start; max-width: 1240px; margin: 0 auto; }
 .pass-scan-card { padding: 24px; display: grid; gap: 20px; border-color: #dbe3f3; }
 .pass-step-heading { display: flex; align-items: center; gap: 13px; }
-.pass-step-heading > span { display: flex; justify-content: center; align-items: center; width: 48px; height: 48px; background: #080677; color: white; border-radius: 12px; flex-shrink: 0; }
-.pass-step-heading h2 { font-size: 17px; font-weight: 700; color: #080677; line-height: 1.4; }
+.pass-step-heading > span { display: flex; justify-content: center; align-items: center; width: 48px; height: 48px; background: #132A4A; color: white; border-radius: 12px; flex-shrink: 0; }
+.pass-step-heading h2 { font-size: 17px; font-weight: 700; color: #132A4A; line-height: 1.4; }
 .pass-scan-description { color: #64748b; font-size: 13px; line-height: 1.8; }
 .pass-scan-actions { display: flex; flex-wrap: wrap; gap: 9px; }
 .pass-scan-actions > button:first-child { flex: 1; }
 .pass-scan-guidance { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: 10px; background: #f4f6fd; font-size: 12px; line-height: 1.7; color: #475569; }
-.pass-scan-guidance > svg { color: #080677; flex-shrink: 0; margin-top: 2px; }
+.pass-scan-guidance > svg { color: #132A4A; flex-shrink: 0; margin-top: 2px; }
 .pass-verification-details { display: grid; gap: 18px; min-width: 0; }
 .pass-verification-empty { display: flex; min-height: 390px; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 36px 28px; border: 1px dashed #cbd5e1; background: #fafbff; }
 .pass-verification-empty > span { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; color: #8b94c1; background: #eef1fc; border-radius: 22px; margin-bottom: 22px; }
-.pass-verification-empty h2 { font-size: 20px; color: #080677; font-weight: 700; }
+.pass-verification-empty h2 { font-size: 20px; color: #132A4A; font-weight: 700; }
 .pass-verification-empty > p { margin-top: 10px; max-width: 350px; font-size: 14px; color: #64748b; line-height: 1.8; }
 .pass-verification-empty > div { display: inline-flex; align-items: flex-start; gap: 7px; margin-top: 25px; color: #64748b; font-size: 11px; }
 .pass-verification-empty > div svg { flex-shrink: 0; }
@@ -41,7 +41,7 @@
 .pass-access-result.is-denied { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
 .pass-identity-body { padding: 25px; display: grid; gap: 22px; }
 .pass-identity-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; flex-wrap: wrap; }
-.pass-large-plate { font-family: ui-monospace,monospace; font-size: clamp(26px,3vw,38px); font-weight: 800; letter-spacing: .035em; color: #080677; line-height: 1.35; overflow-wrap: anywhere; }
+.pass-large-plate { font-family: ui-monospace,monospace; font-size: clamp(26px,3vw,38px); font-weight: 800; letter-spacing: .035em; color: #132A4A; line-height: 1.35; overflow-wrap: anywhere; }
 .pass-driver-heading { display: flex; align-items: center; gap: 12px; padding-top: 20px; border-top: 1px solid #edf1f7; }
 .pass-driver-heading > svg { color: #64748b; flex-shrink: 0; }
 .pass-driver-heading h3 { color: #1e293b; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
@@ -60,21 +60,21 @@
 .pass-visit-reference h3 { color: #334155; font-size: 16px; font-weight: 700; }
 .pass-visit-reference > p:last-child { color: #64748b; font-size: 12px; line-height: 1.7; }
 .pass-pass-details { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; padding: 14px 18px; }
-.pass-pass-details summary { cursor: pointer; min-height: 32px; color: #080677; font-size: 13px; font-weight: 600; padding: 6px 0; }
+.pass-pass-details summary { cursor: pointer; min-height: 32px; color: #132A4A; font-size: 13px; font-weight: 600; padding: 6px 0; }
 .pass-pass-details[open] summary { margin-bottom: 14px; }
 .pass-notifications { max-width: 920px; }
 .pass-inline-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; border-radius: 12px; padding: 16px; margin-bottom: 18px; font-size: 13px; }
 .pass-notification-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #edf1f7; }
 .pass-notification-toolbar > div { display: flex; gap: 5px; }
 .pass-notification-toolbar button { min-height: 40px; border-radius: 8px; padding: 8px 13px; color: #64748b; font-size: 12px; font-weight: 600; }
-.pass-notification-toolbar button.is-active { background: #080677; color: white; }
+.pass-notification-toolbar button.is-active { background: #132A4A; color: white; }
 .pass-notification-toolbar > span { color: #64748b; font-size: 11px; }
 .pass-notification-row { display: flex; gap: 16px; padding: 23px; border-left: 3px solid transparent; }
 .pass-notification-row.is-unread { background: #f8faff; border-left-color: #4f46e5; }
 .pass-notification-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 12px; }
 .pass-notification-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .pass-notification-title h2 { color: #334155; font-size: 14px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
-.is-unread .pass-notification-title h2 { color: #080677; font-weight: 700; }
+.is-unread .pass-notification-title h2 { color: #132A4A; font-weight: 700; }
 .pass-unread-label { border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 600; background: #e0e7ff; color: #3730a3; }
 .pass-notification-body { font-size: 13px; line-height: 1.8; color: #64748b; margin-top: 5px; overflow-wrap: anywhere; }
 .pass-notification-row time { display: block; margin-top: 8px; color: #64748b; font-size: 11px; }

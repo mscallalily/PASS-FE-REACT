@@ -85,7 +85,7 @@ function AccessEventsPage({ path, setPage }: { path: string; setPage: (page: num
     {records && <Table data={records.data} columns={[
       { key: 'date', label: 'Date & Time', render: (row: AccessEvent) => formatCampusDateTime(row.event_datetime) },
       { key: 'party', label: 'User / Visitor', render: (row: AccessEvent) => row.party_name || 'Not identified' },
-      { key: 'plate', label: 'Plate Number', render: (row: AccessEvent) => <span className="font-mono font-semibold text-[#080677]">{row.plate_number ?? '\u2014'}</span> },
+      { key: 'plate', label: 'Plate Number', render: (row: AccessEvent) => <span className="font-mono font-semibold text-[#132A4A]">{row.plate_number ?? '\u2014'}</span> },
       { key: 'direction', label: 'Direction', render: (row: AccessEvent) => row.direction === 'in' ? 'Entry' : 'Exit' },
       { key: 'method', label: 'Method', render: (row: AccessEvent) => METHOD_LABEL[row.access_method] },
       { key: 'result', label: 'Result', render: (row: AccessEvent) => <div className="space-y-1">
@@ -108,7 +108,7 @@ function StaffAccessWorkspace({ simulator }: { simulator: boolean | null }) {
       <div role="group" aria-label="Access records view" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
         {([['vehicles', 'Registered Vehicles'], ['activity', 'Access Activity'], ['transactions', 'Parking Transactions'], ['releases', 'Emergency Releases']] as const).map(([key, label]) =>
           <button key={key} type="button" aria-pressed={key === view} onClick={() => setParams(key === 'vehicles' ? {} : { view: key })}
-            className={`min-h-10 rounded-lg px-3 text-sm ${key === view ? 'bg-white font-semibold text-[#080677] shadow-sm' : 'text-slate-500'}`}>{label}</button>)}
+            className={`min-h-10 rounded-lg px-3 text-sm ${key === view ? 'bg-white font-semibold text-[#132A4A] shadow-sm' : 'text-slate-500'}`}>{label}</button>)}
       </div>
       {simulator === true && <Link className="text-sm font-medium text-[#2563EB] underline" to="/app/rfid/simulator">Gate Simulator</Link>}
     </div>
@@ -131,8 +131,8 @@ export default function RFIDManagement() {
 
       {/* PASS: local USB reader shortcut. */}
       {(user?.role === 'parking_staff' || user?.role === 'admin') && tab !== 'RFID Inventory' && <Card className="mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0"><p className="text-sm font-semibold text-[#080677]">Physical USB RFID reader</p><p className="mt-1 text-xs leading-relaxed text-slate-500">{user?.role === 'parking_staff' ? 'Use the USB reader on the gate PC to record entries and exits.' : 'Open on the gate PC with the reader connected and the local reader service running. Use the reader window to record actual entries and exits.'}</p></div>
-        <a href="http://127.0.0.1:8787/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#080677] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a0a99] focus:outline-none focus:ring-2 focus:ring-[#080677] focus:ring-offset-2"><CreditCard size={16}/>Open USB reader</a>
+        <div className="min-w-0"><p className="text-sm font-semibold text-[#132A4A]">Physical USB RFID reader</p><p className="mt-1 text-xs leading-relaxed text-slate-500">{user?.role === 'parking_staff' ? 'Use the USB reader on the gate PC to record entries and exits.' : 'Open on the gate PC with the reader connected and the local reader service running. Use the reader window to record actual entries and exits.'}</p></div>
+        <a href="http://127.0.0.1:8787/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#132A4A] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#132A4A] focus:ring-offset-2"><CreditCard size={16}/>Open USB reader</a>
       </Card>}
 
       {tab === 'Access Records' && user?.role === 'parking_staff' && <StaffAccessWorkspace simulator={simulator} />}
