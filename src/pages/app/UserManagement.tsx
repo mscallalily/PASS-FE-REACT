@@ -4,8 +4,9 @@ import { jsonFetch } from '../../lib/http';
 import { PAGE_SECTIONS, selectedSection } from '../../lib/pageSections';
 
 import RegistrationWorkspace from '../../components/RegistrationWorkspace';
+import UserAccountDetails from '../../components/UserAccountDetails';
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   PageHeader,
   Card,
@@ -16,11 +17,16 @@ import {
   SearchBar,
   Select,
   Modal,
-
   Toast,
 } from '../../components/ui';
 import { UserPlus, Check, X, RefreshCw } from 'lucide-react';
-import { apiBlob } from '../../lib/apiClient';
+import { apiBlob, apiRequest as apiJson } from '../../lib/apiClient';
+import ListPager, { PAGE_SIZES } from '../../components/ListPager';
+
+/** One status filter: "All" includes archived accounts so an archived row stays visible with its Restore button. */
+const STATUS_VIEWS = [['all', 'All'], ['active', 'Active'], ['archived', 'Archived'], ['pending', 'Pending'], ['suspended', 'Suspended'], ['deactivated', 'Deactivated']] as const;
+type StatusView = typeof STATUS_VIEWS[number][0];
+const CATEGORY_LABELS: Record<string, string> = { college: 'College students', shs: 'Senior high students', student_unclassified: 'Students (level not recorded)', employee: 'Employees', visitor: 'Visitors', staff: 'Admin & Parking Staff' };
 type SchoolIdCheck = { status: string; reasons: string[]; note: string; checks: Record<string, { result: string; detail: string }> };
 const ID_CHECK_LABELS: Record<string, string> = { matched: 'Details matched', manual_review: 'Staff review needed', pending_review: 'Staff review needed', staff_verified: 'Verified by staff', unavailable: 'Automatic reader unavailable', needs_correction: 'Needs correction' };
 
@@ -153,13 +159,25 @@ async function apiRequest<T>(
 export default function UserManagement() {
   const { pathname } = useLocation();
   const tab = selectedSection(PAGE_SECTIONS.users, pathname);
+  const [params, setParams] = useSearchParams();
+  const category = CATEGORY_LABELS[params.get('category') ?? ''] ? params.get('category')! : '';
+  const initialView = STATUS_VIEWS.find(([value]) => value === params.get('status'))?.[0] ?? 'all';
 
   const [search, setSearch] = useState('');
   const [filterRole, setFilterRole] = useState('');
   const [page, setPage] = useState(1), [lastPage, setLastPage] = useState(1), [total, setTotal] = useState(0);
+  const [perPage, setPerPage] = useState<number>(PAGE_SIZES[0]);
 
-  const [filterStatus, setFilterStatus] = useState('');
-  const [archiveView, setArchiveView] = useState<'active' | 'archived'>('active');
+  const [view, setView] = useState<StatusView>(initialView);
+  const [applicationsWaiting, setApplicationsWaiting] = useState(false);
+  useEffect(() => {
+    // The consolidated review queue appears only while complete applications are waiting for a decision.
+    let cancelled = false;
+    apiJson<{ data?: unknown[] }>('/api/registration/applications?status=under_review&page=1')
+      .then(result => { if (!cancelled) setApplicationsWaiting(Array.isArray(result.data) && result.data.length > 0); })
+      .catch(() => { if (!cancelled) setApplicationsWaiting(false); });
+    return () => { cancelled = true; };
+  }, []);
   const [archiveTarget, setArchiveTarget] = useState<UserRow | null>(null);
   const [archiveReason, setArchiveReason] = useState('');
   const [archiveError, setArchiveError] = useState('');
@@ -182,6 +200,7 @@ export default function UserManagement() {
     finally { if (seq === previewSequence.current) setIdLoading(false); }
   };
 
+  const [detailsKey, setDetailsKey] = useState(0);
   const [showAdd, setShowAdd] = useState(false);
   const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(true);
@@ -207,22 +226,13 @@ export default function UserManagement() {
       setError('');
 
       try {
-        const params = new URLSearchParams({ page: String(page) });
-        if (filterRole) params.set('role', filterRole);
-
-        if (tab === 'Pending Approval') {
-          params.set('status', 'pending');
-        } else {
-          if (filterStatus) params.set('status', filterStatus);
-          if (archiveView === 'archived') params.set('archive', 'archived');
-        }
-
-        if (search.trim()) {
-          params.set('search', search.trim());
-        }
-
-        const query = params.toString();
-        const endpoint = `/api/admin/users${query ? `?${query}` : ''}`;
+        const query = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+        if (filterRole) query.set('role', filterRole);
+        if (category) query.set('category', category);
+        if (view === 'all' || view === 'archived') query.set('archive', view);
+        else query.set('status', view);
+        if (search.trim()) query.set('search', search.trim());
+        const endpoint = `/api/admin/users?${query}`;
 
         const result = await apiRequest<ApiListResponse>(endpoint);
         const rows = (result.users?.data || []).map(mapUser);
@@ -250,15 +260,14 @@ export default function UserManagement() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [tab, search, filterStatus, filterRole, archiveView, page, refreshKey]);
-  useEffect(() => { setPage(1); }, [tab, search, filterStatus, filterRole, archiveView]);
+  }, [tab, search, view, filterRole, category, page, perPage, refreshKey]);
+  useEffect(() => { setPage(1); }, [tab, search, view, filterRole, category, perPage]);
 
   const filtered = users.filter((user) => {
     const matchRole = !filterRole || user.role === filterRole;
     return matchRole;
   });
 
-  const pending = users.filter((user) => user.status === 'pending');
 
   async function handleDecision(
     user: UserRow,
@@ -322,7 +331,7 @@ export default function UserManagement() {
         { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: archiveReason.trim() }) }
       );
       showToast(result.message || (operation === 'archive' ? 'Account archived.' : 'Account restored.'));
-      if (selected?.id === archiveTarget.id) setSelected(null);
+      setDetailsKey((value) => value + 1);
       setArchiveTarget(null);
     } catch (err) {
       setArchiveError(err instanceof Error ? err.message : 'The action failed.');
@@ -335,7 +344,7 @@ export default function UserManagement() {
 
   return (
     <div className="animate-fadein">
-      <RegistrationWorkspace/>
+      {tab === 'All Users' && applicationsWaiting && <RegistrationWorkspace/>}
       {toast && (
         <Toast
           message={toast}
@@ -346,13 +355,6 @@ export default function UserManagement() {
 
       <PageHeader
         title={tab === 'All Users' ? 'User Management' : tab}
-        subtitle="Manage user accounts and registration requests"
-        action={
-          <Button onClick={() => setShowAdd(true)}>
-            <UserPlus size={16} />
-            Invite Admin / Staff
-          </Button>
-        }
       />
 
 
@@ -378,6 +380,16 @@ export default function UserManagement() {
 
       {tab === 'All Users' && (
         <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+            <div>
+              <h2 className="font-semibold text-slate-800">Users</h2>
+              {category && <p className="mt-1 text-sm text-slate-500">{CATEGORY_LABELS[category]} · <button type="button" className="underline" onClick={() => { const next = new URLSearchParams(params); next.delete('category'); setParams(next, { replace: true }); }}>Show all categories</button></p>}
+            </div>
+            <Button onClick={() => setShowAdd(true)}>
+              <UserPlus size={16} />
+              Invite Admin / Staff
+            </Button>
+          </div>
           <div className="p-5 border-b border-slate-50">
             <SearchBar
               value={search}
@@ -403,29 +415,11 @@ export default function UserManagement() {
               </Select>
 
               <Select
-                value={filterStatus}
-                onChange={(event) => setFilterStatus(event.target.value)}
+                aria-label="Status"
+                value={view}
+                onChange={(event) => setView(event.target.value as StatusView)}
               >
-                <option value="">All Status</option>
-                {[
-                  'active',
-                  'pending',
-                  'suspended',
-                  'deactivated',
-                ].map((status) => (
-                  <option key={status} value={status}>
-                    {status.charAt(0).toUpperCase() + status.slice(1)}
-                  </option>
-                ))}
-              </Select>
-
-              <Select
-                aria-label="Show records"
-                value={archiveView}
-                onChange={(event) => setArchiveView(event.target.value as 'active' | 'archived')}
-              >
-                <option value="active">Active Records</option>
-                <option value="archived">Archived Records</option>
+                {STATUS_VIEWS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select>
             </SearchBar>
           </div>
@@ -443,9 +437,9 @@ export default function UserManagement() {
                     label: 'Name',
                     render: (user: UserRow) => (
                       <div>
-                        <p className="font-medium text-slate-700">
+                        <button type="button" className="text-left font-medium text-[#080677] hover:underline" onClick={() => setSelected(user)}>
                           {user.name}
-                        </p>
+                        </button>
                         <p className="text-xs text-slate-400">
                           {user.idNum}
                         </p>
@@ -489,7 +483,7 @@ export default function UserManagement() {
                           variant="ghost"
                           onClick={() => setSelected(user)}
                         >
-                          View
+                          Details
                         </Button>
                         <Button
                           size="sm"
@@ -506,84 +500,7 @@ export default function UserManagement() {
                 data={filtered}
               />
             )}
-
-
-          </div>
-        </Card>
-      )}
-
-      {tab === 'Pending Approval' && (
-        <Card>
-          <div className="p-5">
-            <p className="text-sm text-slate-500 mb-5">
-              {loading ? 'Loading pending registrations…' : error ? 'Pending registrations unavailable' : `${pending.length} pending registration request(s) on this page`}
-            </p>
-
-            {loading ? (
-              <p className="py-8 text-center text-sm text-slate-500">
-                Loading pending registrations...
-              </p>
-            ) : pending.length === 0 ? (
-              !error && (
-                <p className="text-center text-slate-400 py-10">
-                  No pending requests.
-                </p>
-              )
-            ) : (
-              <div className="space-y-4">
-                {pending.map((user) => (
-                  <div
-                    key={user.id}
-                    className="border border-amber-200 bg-amber-50 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center gap-4"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-slate-700">
-                        {user.name}
-                      </p>
-                      <p className="text-sm text-slate-500 break-words">
-                        {user.email} — {user.idNum}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1 capitalize">
-                        {user.role} · {user.dept}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Registered: {formatDate(user.registered)}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="success"
-                        disabled={actionId !== null}
-                        onClick={() => handleDecision(user, 'approve')}
-                      >
-                        <Check size={14} />
-                        {actionId === user.id ? 'Processing...' : 'Approve'}
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        disabled={actionId !== null}
-                        onClick={() => handleDecision(user, 'reject')}
-                      >
-                        <X size={14} />
-                        Reject
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setSelected(user)}
-                      >
-                        Details
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <ListPager meta={loading && !users.length ? null : { current_page: page, last_page: lastPage, total, per_page: perPage }} busy={loading} onChange={setPage} label="users" perPage={perPage} onPerPage={setPerPage} />
           </div>
         </Card>
       )}
@@ -660,69 +577,36 @@ export default function UserManagement() {
         </Card>
       )}
 
-      {['All Users', 'Pending Approval'].includes(tab) && <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm"><span role="status">{loading ? 'Loading records…' : error ? 'Records unavailable' : `${total} records · Page ${page} of ${lastPage}`}</span><div className="flex gap-2"><Button variant="outline" disabled={loading || page <= 1} onClick={() => setPage(v => v - 1)}>Previous</Button><Button variant="outline" disabled={loading || page >= lastPage} onClick={() => setPage(v => v + 1)}>Next</Button></div></div>}
       <Modal
         open={!!selected}
         onClose={() => setSelected(null)}
         title="User Details"
-        size="md"
+        size="lg"
       >
         {selected && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
-              <div className="w-16 h-16 rounded-2xl bg-[#2563EB] text-white text-2xl font-bold flex items-center justify-center">
-                {selected.name.charAt(0).toUpperCase()}
+          <UserAccountDetails
+            userId={selected.id}
+            refreshKey={detailsKey}
+            onChanged={(message) => { showToast(message); setRefreshKey((value) => value + 1); }}
+            footer={<>
+              {['admin', 'parking_staff'].includes(selected.role) && <PrivilegedInvitationStatus userId={selected.id} />}
+              {selected.schoolIdCheck && <section className="rounded-xl border border-blue-100 bg-blue-50 p-3 space-y-2 text-sm">
+                <h3 className="font-semibold text-[#080677]">ID document check · {ID_CHECK_LABELS[selected.schoolIdCheck.status] || selected.schoolIdCheck.status}</h3>
+                {Object.entries(selected.schoolIdCheck.checks ?? {}).map(([key, result]) => <p key={key}><strong className="capitalize">{result.result}:</strong> {result.detail}</p>)}
+                {selected.schoolIdCheck.reasons?.map(reason => <p key={reason} className="text-amber-800">{reason}</p>)}
+              </section>}
+              {selected.schoolIdSubmitted && <Button variant="outline" disabled={idLoading} onClick={viewSchoolId}>{idLoading ? 'Loading ID…' : 'View institutional ID'}</Button>}
+              {idError && <p role="alert" className="text-sm text-red-700">{idError}</p>}
+              {idPreview && (idPreview.pdf ? <iframe src={idPreview.url} title="Institutional ID" className="w-full h-96 rounded-xl" /> : <img src={idPreview.url} alt="Uploaded institutional ID" className="max-h-[32rem] max-w-full mx-auto rounded-xl" />)}
+              <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+                {selected.status === 'pending' && !selected.archivedAt && <>
+                  <Button variant="danger" disabled={actionId !== null} onClick={() => void handleDecision(selected, 'reject')}><X size={14} />Reject</Button>
+                  <Button variant="success" disabled={actionId !== null || (selected.schoolIdCheck?.status === 'pending_review' && !idPreview)} onClick={() => void handleDecision(selected, 'approve')}><Check size={14} />{actionId === selected.id ? 'Processing...' : selected.schoolIdCheck?.status === 'pending_review' ? 'Confirm ID and approve' : 'Approve account'}</Button>
+                </>}
+                <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
               </div>
-
-              <div className="min-w-0">
-                <p className="font-bold text-slate-800 text-lg">
-                  {selected.name}
-                </p>
-                <p className="text-slate-500 text-sm break-all">
-                  {selected.email}
-                </p>
-                <Badge variant={statusBadge(selected.status)}>
-                  {selected.status}
-                </Badge>
-              </div>
-            </div>
-
-            {[
-              ['ID Number', selected.idNum],
-              ['Role', selected.role],
-              ['User Type', selected.userType],
-              ['Department', selected.dept],
-              ...(selected.registrationCategory === 'shs' ? [['Grade / Year Level', selected.yearLevel ? `GRADE ${selected.yearLevel}` : '—'], ['Section', selected.section || '—']] : []),
-              ['Contact', selected.contact],
-              ['Registered', formatDate(selected.registered)],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="flex justify-between gap-4 text-sm border-b border-slate-50 pb-2"
-              >
-                <span className="text-slate-400">{label}</span>
-                <span className="font-medium text-slate-700 capitalize text-right break-all">
-                  {value || '—'}
-                </span>
-              </div>
-            ))}
-
-            {['admin', 'parking_staff'].includes(selected.role) && <PrivilegedInvitationStatus userId={selected.id} />}
-            {selected.registrationCategory && <p className="text-sm text-slate-600">Registration category: <strong>{selected.registrationCategory === 'college' ? 'College Student' : selected.registrationCategory === 'shs' ? 'SHS Student' : 'Employee'}</strong></p>}
-            {selected.schoolIdCheck && <section className="rounded-xl border border-blue-100 bg-blue-50 p-3 space-y-2 text-sm">
-              <h3 className="font-semibold text-[#080677]">ID document check · {ID_CHECK_LABELS[selected.schoolIdCheck.status] || selected.schoolIdCheck.status}</h3>
-              {Object.entries(selected.schoolIdCheck.checks ?? {}).map(([key, result]) => <p key={key}><strong className="capitalize">{result.result}:</strong> {result.detail}</p>)}
-              {selected.schoolIdCheck.reasons?.map(reason => <p key={reason} className="text-amber-800">{reason}</p>)}
-              <p className="text-xs text-slate-600">{selected.schoolIdCheck.note}</p>
-              {selected.schoolIdCheck.status === 'pending_review' && selected.status === 'pending' && <Button disabled={!idPreview || !!actionId} onClick={() => void handleDecision(selected, 'approve')}>Confirm ID and approve account</Button>}
-            </section>}
-            {selected.schoolIdSubmitted && <Button variant="outline" disabled={idLoading} onClick={viewSchoolId}>{idLoading ? 'Loading ID…' : 'View institutional ID'}</Button>}
-            {idError && <p role="alert" className="text-sm text-red-700">{idError}</p>}
-            {idPreview && (idPreview.pdf ? <iframe src={idPreview.url} title="Institutional ID" className="w-full h-96 rounded-xl" /> : <img src={idPreview.url} alt="Uploaded institutional ID" className="max-h-[32rem] max-w-full mx-auto rounded-xl" />)}
-            <Button variant="outline" onClick={() => setSelected(null)}>
-              Close
-            </Button>
-          </div>
+            </>}
+          />
         )}
       </Modal>
 

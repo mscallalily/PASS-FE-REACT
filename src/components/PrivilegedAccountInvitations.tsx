@@ -4,7 +4,7 @@ import { apiRequest } from '../lib/apiClient';
 import { Button, Input, Modal, Select } from './ui';
 import type { AccountSetupState } from './PrivilegedAccountSetup';
 
-const EMPTY = { first_name: '', middle_name: '', last_name: '', user_code: '', email: '', role: 'parking_staff', contact_number: '' };
+const EMPTY = { first_name: '', middle_name: '', last_name: '', email: '', role: 'parking_staff', contact_number: '' };
 
 export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (message: string) => void }) {
   const [form, setForm] = useState(EMPTY);
@@ -12,14 +12,14 @@ export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { ope
   const [error, setError] = useState('');
   const lock = useRef(false);
   useEffect(() => { if (open) { setForm(EMPTY); setError(''); } }, [open]);
-  const field = (key: keyof typeof EMPTY, value: string) => setForm(f => ({ ...f, [key]: ['first_name', 'middle_name', 'last_name', 'user_code'].includes(key) ? value.toUpperCase() : value }));
+  const field = (key: keyof typeof EMPTY, value: string) => setForm(f => ({ ...f, [key]: ['first_name', 'middle_name', 'last_name'].includes(key) ? value.toUpperCase() : value }));
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (lock.current) return;
     lock.current = true; setBusy(true); setError('');
     try {
-      const data = await apiRequest<{ message: string }>('/api/admin/account-invitations', { method: 'POST', body: form });
-      onCreated(data.message); onClose();
+      const data = await apiRequest<{ message: string; user?: { idNum?: string } }>('/api/admin/account-invitations', { method: 'POST', body: form });
+      onCreated(data.user?.idNum ? `Account ID ${data.user.idNum} created. ${data.message}` : data.message); onClose();
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to create the invitation.'); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -33,7 +33,7 @@ export function PrivilegedAccountInviteModal({ open, onClose, onCreated }: { ope
         <Input label="Last name" aria-label="Surname" value={form.last_name} maxLength={100} required disabled={busy} autoComplete="family-name" onChange={e => field('last_name', e.target.value)} />
       </div>
       <Select label="Account role" aria-label="Account role" value={form.role} disabled={busy} onChange={e => field('role', e.target.value)}><option value="parking_staff">Parking Staff</option><option value="admin">Administrator</option></Select>
-      <Input label="Account ID" aria-label="Account ID" placeholder="e.g. PST-0002 or ADM-0002" value={form.user_code} required maxLength={50} pattern="[A-Z0-9][A-Z0-9-]*" disabled={busy} onChange={e => field('user_code', e.target.value)} />
+      <p className="text-sm text-slate-600"><span className="font-medium text-slate-700">Account ID:</span> Automatically generated ({form.role === 'admin' ? 'ADM-######' : 'PST-######'})</p>
       <Input label="Email address" aria-label="Email address" type="email" value={form.email} required maxLength={255} disabled={busy} autoComplete="email" onChange={e => field('email', e.target.value)} />
       <Input label="Contact number (optional)" aria-label="Contact number (optional)" type="tel" value={form.contact_number} disabled={busy} maxLength={13} placeholder="09XXXXXXXXX" onChange={e => field('contact_number', e.target.value)} />
       <p className="text-xs text-slate-500">Confirm the recipient&apos;s email and role before sending. Administrators can manage accounts and system settings.</p>

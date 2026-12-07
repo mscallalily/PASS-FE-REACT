@@ -1,3 +1,4 @@
+import DocumentAssistancePanel, { type AssistanceReport } from "./DocumentAssistancePanel"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useAuth } from "../context/AuthContext"
 import { apiBlob, apiRequest, getToken } from "../lib/apiClient"
@@ -17,6 +18,7 @@ export type Application = {
   parking_eligible: boolean
   parking_blockers: string[]
   findings: string[]
+  document_assistance?: AssistanceReport
   identity: {
     name: string
     first_name: string
@@ -37,6 +39,11 @@ export type Application = {
   vehicle: any
   documents: { kind: string; path: string }[]
 }
+/**
+ * Blockers shown elsewhere in My Vehicle (RFID page, vehicle selection, document expiry and
+ * update actions), so the member view lists only the ones that need this panel.
+ */
+const SHOWN_ELSEWHERE = /^RFID Status|^Collect your physical RFID|^Select this vehicle|^Vehicle registration has expired|driver.s license is required|^The latest license submission/
 const SECTION_LABELS: Record<string, string> = {
   identity: "Institutional identity",
   license: "Driver’s license",
@@ -186,7 +193,7 @@ function Correction({
   return (
     <div className="space-y-3 rounded-xl border p-4">
       <h4 className="font-semibold">
-        {SECTION_LABELS[section]} correction / renewal
+        {SECTION_LABELS[section]} correction
       </h4>
       {Object.entries(fields).map(([key, value]) => (
         <label key={key} className="block text-sm">
@@ -334,28 +341,7 @@ export default function RegistrationWorkspace() {
     setReason("")
     setError("")
   }
-  const [renewalSections, setRenewalSections] = useState<string[]>([])
-  const renewalLock = useRef(false)
   const decisionLock = useRef(false)
-  const toggleRenewal = (section: string) => setRenewalSections(p => p.includes(section) ? p.filter(s => s !== section) : [...p, section])
-  const startRenewal = async () => {
-    if (!rows[0] || busy || renewalLock.current || !renewalSections.length) return
-    renewalLock.current = true
-    setBusy(true)
-    setError("")
-    const currentScope = scope
-    try {
-      await apiRequest("/api/registration/application/start-renewal", {method: "POST", body: {revision: rows[0].revision, sections: renewalSections}})
-      if (latest.current !== currentScope) return
-      setRenewalSections([])
-      await load()
-    } catch (e) {
-      if (latest.current === currentScope) setError(e instanceof Error ? e.message : "Could not start renewal.")
-    } finally {
-      renewalLock.current = false
-      if (latest.current === currentScope) setBusy(false)
-    }
-  }
   const decide = async (decision: string) => {
     if (!selected || busy || decisionLock.current) return
     decisionLock.current = true
@@ -386,21 +372,25 @@ export default function RegistrationWorkspace() {
   }
   if (!enabled || (!admin && !loading && !error && !rows.length)) return null
   if (loadedScope !== scope)
-    return <p className="text-sm">Loading registration…</p>
+    return admin ? <p className="text-sm">Loading registration…</p> : null
   const own = rows[0]
+  // Members see this panel only when something needs their action; an approved registration
+  // with nothing to correct is covered by My Vehicle (documents, update actions, RFID).
+  const blockers = own ? own.parking_blockers.filter((b) => !SHOWN_ELSEWHERE.test(b)) : []
+  if (!admin && !error && (!own || (own.status === "approved" && !Object.keys(own.corrections).length && !blockers.length && !editing))) return null
   return (
     <section className="mb-5 space-y-4 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-blue-950">
-            {admin
-              ? "Consolidated registration review"
-              : "My registration and renewals"}
+            {admin ? "Consolidated registration review" : "Registration"}
           </h2>
-          <p className="text-sm text-slate-500">
-            One application · specific corrections · shared web and mobile
-            status
-          </p>
+          {admin && (
+            <p className="text-sm text-slate-500">
+              One application · specific corrections · shared web and mobile
+              status
+            </p>
+          )}
         </div>
         <button
           disabled={loading || busy || !!editing}
@@ -490,24 +480,13 @@ export default function RegistrationWorkspace() {
           <p>
             <strong>{own.reference}</strong> · {own.status.replace(/_/g, " ")}
           </p>
-          <p className="text-sm">
-            {own.vehicle.plate_number} · License valid until{" "}
-            {own.license.expiry_date} · Vehicle registration valid until{" "}
-            {own.vehicle.registration_valid_until}
-          </p>
-          {own.parking_blockers.map((b, i) => (
+          {blockers.map((b, i) => (
             <p className="text-sm text-amber-800" key={i}>
               {b}
             </p>
           ))}
-          {own.parking_eligible && (
-            <p className="text-sm text-green-700">
-              Documents and authorization are eligible. Your issued RFID and
-              selected vehicle are ready for the usual gate checks.
-            </p>
-          )}
-          {own.decision_reason && (
-            <p className="text-sm">Reviewer: {own.decision_reason}</p>
+          {own.decision_reason && own.status !== "approved" && (
+            <p className="text-sm">{own.decision_reason}</p>
           )}
           {Object.entries(own.corrections).map(([section, note]) => (
             <div key={section} className="rounded-lg bg-amber-50 p-3 text-sm">
@@ -520,13 +499,6 @@ export default function RegistrationWorkspace() {
               </button>
             </div>
           ))}
-          {own.status === "approved" && (
-            <div className="space-y-3">
-              <p className="text-sm">Select all documents to renew together. Starting renewal pauses entry until approval.</p>
-              <div className="flex flex-wrap gap-3">{[["license", "License"], ["vehicle", "OR/CR"]].map(([section, label]) => <button key={section} disabled={busy} aria-pressed={renewalSections.includes(section)} onClick={() => toggleRenewal(section)} className="rounded-lg border p-3 text-sm">{renewalSections.includes(section) ? "Included" : "Include"}: {label}</button>)}
-              <button disabled={busy || !renewalSections.length} onClick={() => void startRenewal()} className="rounded-lg bg-blue-900 p-3 text-sm text-white disabled:opacity-50">Start renewal package</button></div>
-            </div>
-          )}
           {editing && (
             <Correction
               key={own.revision + "|" + editing}
@@ -578,7 +550,8 @@ export default function RegistrationWorkspace() {
                 : "View previously accepted evidence"}
             </button>
           )}
-          {selected.findings.map((f, i) => (
+          <DocumentAssistancePanel key={selected.id + "|" + selected.revision} report={selected.document_assistance} />
+          {(!selected.document_assistance ? selected.findings : selected.findings.filter(f => f.startsWith("Confirm authorized"))).map((f, i) => (
             <p key={i} className="text-sm text-amber-800">
               {f}
             </p>
