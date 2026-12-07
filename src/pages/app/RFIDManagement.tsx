@@ -129,8 +129,8 @@ export default function RFIDManagement() {
     <div className="animate-fadein">
       <PageHeader backToDashboard title={tab === 'Access Records' ? 'RFID Access Records' : tab} />
 
-      {/* PASS: local USB reader shortcut. */}
-      {(user?.role === 'parking_staff' || user?.role === 'admin') && tab !== 'RFID Inventory' && <Card className="mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* PASS: local USB reader shortcut. Not on RFID Credentials: assignment reads the USB reader in its own scan field. */}
+      {(user?.role === 'parking_staff' || user?.role === 'admin') && tab !== 'RFID Inventory' && tab !== 'RFID Credentials' && <Card className="mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0"><p className="text-sm font-semibold text-[#080677]">Physical USB RFID reader</p><p className="mt-1 text-xs leading-relaxed text-slate-500">{user?.role === 'parking_staff' ? 'Use the USB reader on the gate PC to record entries and exits.' : 'Open on the gate PC with the reader connected and the local reader service running. Use the reader window to record actual entries and exits.'}</p></div>
         <a href="http://127.0.0.1:8787/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#080677] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a0a99] focus:outline-none focus:ring-2 focus:ring-[#080677] focus:ring-offset-2"><CreditCard size={16}/>Open USB reader</a>
       </Card>}

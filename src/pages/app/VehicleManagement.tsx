@@ -13,6 +13,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { REGULAR_USER_ROLES, useAuth } from '../../context/AuthContext';
 import { PageHeader, Card, Badge, statusBadge, Button, Table, SearchBar, Select, Modal, Input, Toast } from '../../components/ui';
 import { Car, Plus, AlertTriangle, RefreshCw } from 'lucide-react';
+import ImageZoom from '../../components/ImageZoom';
 import DriverLicenseVerification from '../../components/DriverLicenseVerification';
 import LicenseReviewQueue from '../../components/LicenseReviewQueue';
 import { useLicense, LICENSE_STATUS_LABEL } from '../../context/LicenseContext';
@@ -279,6 +280,21 @@ function CrDocumentPreview({ vehicleId, onLoaded, kind = 'cr' }: { vehicleId: nu
     onError={() => setError('The CR image could not be displayed.')} className="max-h-[65vh] w-full object-contain" />;
 }
 
+function LicenseImagePreview({ licenseId }: { licenseId: number }) {
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true, objectUrl = '';
+    apiBlob(`/api/licenses/${licenseId}/file`).then(blob => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob); setUrl(objectUrl);
+    }).catch(() => { if (active) setError('Could not load the driver\'s license. Close this window and try again.'); });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [licenseId]);
+  if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
+  return url ? <ImageZoom src={url} alt="Driver's license on file" /> : <p role="status" className="text-sm text-slate-600">Loading the driver's license…</p>;
+}
+
 function CrReviewPanel({ row, onSaved }: { row: VehicleAuthorizationRow; onSaved: (message: string) => void }) {
   const [inspectedOr, setInspectedOr] = useState(false);
   const [inspected, setInspected] = useState(false);
@@ -340,7 +356,8 @@ export default function VehicleManagement() {
   const [showRegister, setShowRegister] = useState(false);
   const [correctingVehicle, setCorrectingVehicle] = useState<VehicleRow | null>(null);
   const [crReview, setCrReview] = useState<VehicleAuthorizationRow | null>(null);
-  const [crPreview, setCrPreview] = useState<{ vehicleId: number; plate: string } | null>(null);
+  const [crPreview, setCrPreview] = useState<{ vehicleId: number; plate: string; kind?: 'or' | 'cr' } | null>(null);
+  const [viewingLicense, setViewingLicense] = useState(false);
   const [photoVehicleId, setPhotoVehicleId] = useState<number | null>(null);
   // Document update modals (My Vehicle): the OR/CR of one vehicle, or the driver's license.
   const [renewingVehicle, setRenewingVehicle] = useState<VehicleRow | null>(null);
@@ -458,7 +475,11 @@ export default function VehicleManagement() {
     }
   }
   function correctionAction(vehicle: VehicleRow) {
-    if (isRegularUser && ['approved', 'expired'].includes(vehicle.authorizationStatus || vehicle.status)) return <Button className="w-full" variant="outline" onClick={() => setRenewingVehicle(vehicle)}>Update OR/CR</Button>;
+    if (isRegularUser && ['approved', 'expired'].includes(vehicle.authorizationStatus || vehicle.status)) return <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" onClick={() => setCrPreview({ vehicleId: Number(vehicle.id), plate: vehicle.plate, kind: 'or' })}>View OR</Button>
+      <Button size="sm" variant="outline" onClick={() => setCrPreview({ vehicleId: Number(vehicle.id), plate: vehicle.plate, kind: 'cr' })}>View CR</Button>
+      {isPast(vehicle.validity) && <Button className="w-full" onClick={() => setRenewingVehicle(vehicle)}>Update OR/CR</Button>}
+    </div>;
     if (vehicle.consolidatedApplicationId || !isRegularUser || !['pending', 'rejected'].includes(vehicle.authorizationStatus || vehicle.status)) return null;
     const check = vehicle.documentCheck;
     return <div className="space-y-2">
@@ -620,11 +641,15 @@ export default function VehicleManagement() {
     if (!isRegularUser || !update) return;
     if (update === 'vehicle' && loadingVehicles) return; // wait for the vehicle list
     if (update === 'license' && license.loading) return; // pick the right form once the license is known
-    if (update === 'license') setUpdatingLicense(true);
+    if (update === 'license') {
+      if (licenseVerified && !isPast(license.license?.expiry_date)) showToast('Your driver\u2019s license is still valid. You can update it after it expires.', 'error');
+      else setUpdatingLicense(true);
+    }
     if (update === 'vehicle') {
       const id = params.get('vehicle');
       const vehicle = id ? vehicles.find(v => v.id === id) : vehicles.length === 1 ? vehicles[0] : undefined;
-      if (vehicle) setRenewingVehicle(vehicle);
+      if (vehicle && !isPast(vehicle.validity)) showToast('This vehicle registration is still valid. You can update the OR/CR after it expires.', 'error');
+      else if (vehicle) setRenewingVehicle(vehicle);
       else if (id) showToast('That vehicle is not in your list.', 'error');
     }
     setParams({}, { replace: true });
@@ -644,6 +669,9 @@ export default function VehicleManagement() {
       {updatingLicense && (licenseVerified
         ? <LicenseDocumentUpdate expiryDate={licenseExpiry} onClose={() => setUpdatingLicense(false)} onSaved={documentSaved} />
         : <Modal open onClose={() => setUpdatingLicense(false)} title="Driver's License"><DriverLicenseVerification variant="web" owner={user?.name ?? 'User'} /></Modal>)}
+      <Modal open={viewingLicense} onClose={() => setViewingLicense(false)} title="Driver's License" size="lg">
+        {viewingLicense && license.license?.license_id && <LicenseImagePreview licenseId={license.license.license_id} />}
+      </Modal>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <PageHeader backToDashboard
         title={tab === 'My Vehicles' ? 'My Vehicle' : tab === 'Authorization' ? 'Vehicle Authorization' : tab}
@@ -664,7 +692,10 @@ export default function VehicleManagement() {
                   {licenseVerified && isPast(licenseExpiry) && <span className="ml-2"><Badge variant="danger">Expired</Badge></span>}
                 </p>
               </div>
-              <Button size="sm" variant="outline" onClick={() => setUpdatingLicense(true)}>{licenseVerified ? 'Update Driver’s License' : 'Submit Driver’s License'}</Button>
+              <div className="flex flex-wrap gap-2">
+                {licenseVerified && license.license?.license_id && <Button size="sm" variant="outline" onClick={() => setViewingLicense(true)}>View License</Button>}
+                {(!licenseVerified || isPast(licenseExpiry)) && <Button size="sm" variant={licenseVerified ? 'primary' : 'outline'} onClick={() => setUpdatingLicense(true)}>{licenseVerified ? 'Update Driver’s License' : 'Submit Driver’s License'}</Button>}
+              </div>
             </div>
           </Card>
           <Card>
@@ -936,10 +967,10 @@ export default function VehicleManagement() {
         )}
       </Modal>
 
-      <Modal open={crPreview !== null} onClose={() => setCrPreview(null)} title="Certificate of Registration" size="lg">
+      <Modal open={crPreview !== null} onClose={() => setCrPreview(null)} title={crPreview?.kind === 'or' ? 'Official Receipt' : 'Certificate of Registration'} size="lg">
         {crPreview && <div className="space-y-3">
           <p className="text-sm font-semibold">{crPreview.plate}</p>
-          <CrDocumentPreview key={crPreview.vehicleId} vehicleId={crPreview.vehicleId} />
+          <CrDocumentPreview key={crPreview.vehicleId + (crPreview.kind ?? 'cr')} vehicleId={crPreview.vehicleId} kind={crPreview.kind ?? 'cr'} />
         </div>}
       </Modal>
 
@@ -970,7 +1001,7 @@ export default function VehicleManagement() {
                 <DocumentAutofill compact file={crFile} documentType="vehicle_cr" onFields={(fields, flags, status, notes) => setCrReading({ status, fields, flags, notes })} />
             </div>
             <FileUpload accept={IMAGE_ACCEPT} preview disabled={registerBusy} label="Current Official Receipt (OR) — required" file={orFile} onChange={setOrFile} onError={setRegisterError} />
-            <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Registration valid from<input type="date" value={registrationFrom} onChange={e => setRegistrationFrom(e.target.value)} disabled={registerBusy} className="mt-1 w-full rounded-lg border p-3"/></label><label className="text-sm">Registration valid until<input type="date" value={registrationUntil} onChange={e => setRegistrationUntil(e.target.value)} disabled={registerBusy} className="mt-1 w-full rounded-lg border p-3"/></label></div>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Registration valid from<span className="ml-1 text-red-600" aria-hidden="true">*</span><input type="date" value={registrationFrom} onChange={e => setRegistrationFrom(e.target.value)} disabled={registerBusy} className="mt-1 w-full rounded-lg border p-3"/></label><label className="text-sm">Registration valid until<span className="ml-1 text-red-600" aria-hidden="true">*</span><input type="date" value={registrationUntil} onChange={e => setRegistrationUntil(e.target.value)} disabled={registerBusy} className="mt-1 w-full rounded-lg border p-3"/></label></div>
             {crFile && (
               <section aria-label="Review vehicle details" className="rounded-xl border border-slate-200 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -1025,16 +1056,16 @@ export default function VehicleManagement() {
                 )}
                 {(
                   <fieldset disabled={registerBusy} className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
-                    <Input label="Plate Number" placeholder="ABC 1234" value={details.plate_number} error={!details.plate_number ? 'Not read from the CR.' : undefined}
+                    <Input label="Plate Number" required placeholder="ABC 1234" value={details.plate_number} error={!details.plate_number ? 'Not read from the CR.' : undefined}
                       onChange={e => setDetailEdits(d => ({ ...d, plate_number: e.target.value.toUpperCase() }))} />
-                    <Select label="Vehicle Type" value={details.vehicle_type} onChange={e => setDetailEdits(d => ({ ...d, vehicle_type: e.target.value }))}>
+                    <Select label="Vehicle Type" required value={details.vehicle_type} onChange={e => setDetailEdits(d => ({ ...d, vehicle_type: e.target.value }))}>
                       <option value="">Choose vehicle type…</option><option>Sedan</option><option>SUV</option><option>Hatchback</option><option>Pickup</option><option>Motorcycle</option><option>Van</option>
                     </Select>
-                    <Input label="Make" placeholder="SUZUKI" value={details.make} error={!details.make ? 'Not read from the CR.' : undefined}
+                    <Input label="Make" required placeholder="SUZUKI" value={details.make} error={!details.make ? 'Not read from the CR.' : undefined}
                       onChange={e => setDetailEdits(d => ({ ...d, make: e.target.value.toUpperCase() }))} />
-                    <Input label="Model / Series" placeholder="FU150MFZ" value={details.model} error={!details.model ? 'Not read from the CR.' : undefined}
+                    <Input label="Model / Series" required placeholder="FU150MFZ" value={details.model} error={!details.model ? 'Not read from the CR.' : undefined}
                       onChange={e => setDetailEdits(d => ({ ...d, model: e.target.value.toUpperCase() }))} />
-                    <Input label="Color" placeholder="BLACK" value={details.color} error={!details.color ? 'Not read from the CR.' : undefined}
+                    <Input label="Color" required placeholder="BLACK" value={details.color} error={!details.color ? 'Not read from the CR.' : undefined}
                       onChange={e => setDetailEdits(d => ({ ...d, color: e.target.value.toUpperCase() }))} />
                     <Input label="Year" placeholder="2024" type="number" value={details.year_model}
                       onChange={e => setDetailEdits(d => ({ ...d, year_model: e.target.value }))} />

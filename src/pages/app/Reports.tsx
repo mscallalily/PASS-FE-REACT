@@ -138,12 +138,6 @@ function FilterForm({ type, draft, setDraft, areas, analytics, loading, dirty, o
             ))}
           </Select>
         )}
-        {supported.includes("status") && statuses.length > 0 && (
-          <Select label="Status" aria-label="Record status" value={draft.status} onChange={(e) => change("status", e.target.value)}>
-            <option value="">All statuses</option>
-            {statuses.map((status) => <option key={status} value={status}>{status === "used" && type.category === "releases" ? "Released" : label(status)}</option>)}
-          </Select>
-        )}
         {supported.includes("direction") && (
           <Select label="Entry / exit" aria-label="Entry or exit" value={draft.direction} onChange={(e) => change("direction", e.target.value)}>
             <option value="">Entry and exit</option><option value="in">Entry</option><option value="out">Exit</option>
@@ -298,7 +292,8 @@ function AnalyticsChart({ chart, type, report, groupBy, period, onDrill }: {
       const area = report.areas.find((a) => a.area_name === name)
       return onDrill(area ? { area_id: String(area.parking_area_id) } : {})
     }
-    onDrill({ [FIELD_FILTER[field]]: name })
+    // Report results are not filtered by status; a status slice opens all records for the period.
+    onDrill(field === "status" ? {} : { [FIELD_FILTER[field]]: name })
   }
   if (!rows.length) return <ChartState>No records in this period.</ChartState>
   if (rows.length <= SERIES.length) {

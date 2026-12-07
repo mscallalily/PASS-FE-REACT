@@ -65,18 +65,18 @@ export type ReportFilters = {
   per_page: string
 }
 export function filterKeys(category: string, dataset = ""): string[] {
-  if (["users", "audit"].includes(category)) return ["search", "user_type", "status"]
+  if (["users", "audit"].includes(category)) return ["search", "user_type"]
   if (category === "rfid")
     return dataset === "devices"
-      ? ["search", "status", "area_id"]
+      ? ["search", "area_id"]
       : dataset === "assignments"
-        ? ["search", "vehicle_type", "user_type", "status"]
-        : ["search", "vehicle_type", "user_type", "status", "direction"]
-  if (["releases", "history"].includes(category)) return ["search", "status"]
-  if (category === "violations") return ["search", "vehicle_type", "user_type", "status", "area_id"]
+        ? ["search", "vehicle_type", "user_type"]
+        : ["search", "vehicle_type", "user_type", "direction"]
+  if (["releases", "history"].includes(category)) return ["search"]
+  if (category === "violations") return ["search", "vehicle_type", "user_type", "area_id"]
   if (category === "archived") return dataset === "vehicles" ? ["search", "vehicle_type"] : ["search", "user_type"]
-  if (["vehicles", "visitors"].includes(category)) return ["search", "vehicle_type", "user_type", "status"]
-  return ["search", "vehicle_type", "user_type", "status", "area_id", "method"]
+  if (["vehicles", "visitors"].includes(category)) return ["search", "vehicle_type", "user_type"]
+  return ["search", "vehicle_type", "user_type", "area_id", "method"]
 }
 export function reportStatuses(category: string, dataset = ""): string[] {
   if (category === "users") return ["pending", "active", "suspended", "deactivated"]

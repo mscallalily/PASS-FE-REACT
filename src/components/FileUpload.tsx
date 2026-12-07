@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Upload, FileText, X, Camera, RefreshCw } from 'lucide-react';
+import { Upload, FileText, X, Camera, RefreshCw, Maximize2 } from 'lucide-react';
+import { Modal } from './ui';
+import ImageZoom from './ImageZoom';
 
 export const MAX_FILE_MB = 5;
 const ACCEPT = 'image/png,image/jpeg,application/pdf';
@@ -15,9 +17,10 @@ export function validateFile(f: File, accept = ACCEPT): string | null {
 /**
  * Shared document upload field (school ID, driver's license, OR/CR). Validates type and size before upload.
  * `capture` adds a camera "Retake Photo" option (where the device supports it) next to "Reupload";
- * `preview` shows the chosen image before submission.
+ * `preview` shows the chosen image before submission; with `viewer` it is a compact thumbnail that opens
+ * the full image in a zoomable dialog (the form and the selected file stay as they are).
  */
-export default function FileUpload({ label, file, error, onChange, onError, accept = ACCEPT, capture = false, preview = false, disabled = false, prepare, required = false }: {
+export default function FileUpload({ label, file, error, onChange, onError, accept = ACCEPT, capture = false, preview = false, viewer = false, disabled = false, prepare, required = false }: {
   label: string;
   file: File | null;
   error?: string;
@@ -26,6 +29,7 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
   accept?: string;
   capture?: boolean;
   preview?: boolean;
+  viewer?: boolean;
   disabled?: boolean;
   /** Optional step before validation, e.g. fitting an oversized phone photo. */
   prepare?: (f: File) => Promise<File>;
@@ -38,6 +42,7 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
   const picked = useRef(0);
   const [preparing, setPreparing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [viewing, setViewing] = useState(false);
   useEffect(() => {
     if (!preview || !file || !file.type.startsWith('image/')) { setPreviewUrl(null); return; }
     const url = URL.createObjectURL(file);
@@ -77,7 +82,15 @@ export default function FileUpload({ label, file, error, onChange, onError, acce
             </div>
             <button type="button" disabled={disabled} onClick={() => { setLocalError(''); onChange(null); }} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50" aria-label="Remove file"><X size={16} /></button>
           </div>
-          {previewUrl && <img src={previewUrl} alt={`Preview of ${label}`} className="max-h-64 w-full rounded-xl border border-slate-200 object-contain bg-slate-50" />}
+          {previewUrl && !viewer && <img src={previewUrl} alt={`Preview of ${label}`} className="max-h-64 w-full rounded-xl border border-slate-200 object-contain bg-slate-50" />}
+          {previewUrl && viewer && <>
+            <button type="button" onClick={() => setViewing(true)} aria-label={`View ${label} at full size`}
+              className="group relative block h-28 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]">
+              <img src={previewUrl} alt={`Preview of ${label}`} className="h-full w-full object-contain" />
+              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-slate-700 shadow-sm"><Maximize2 size={12} aria-hidden="true" />View</span>
+            </button>
+            <Modal open={viewing} onClose={() => setViewing(false)} title={label} size="xl"><ImageZoom src={previewUrl} alt={label} /></Modal>
+          </>}
           {capture && (
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={disabled} onClick={() => cameraRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-[#2563EB] disabled:opacity-50"><Camera size={15} />Retake Photo</button>

@@ -263,19 +263,19 @@ export default function Violations() {
       {/* Record Violation Modal */}
       <Modal open={showRecord} onClose={() => !busy && setShowRecord(false)} title="Record Violation" size="md">
         <div className="space-y-4">
-          <Input label="Vehicle Plate Number" placeholder="ABC 1234" value={form.plate_number} error={formErrors.plate_number}
+          <Input label="Vehicle Plate Number" required placeholder="ABC 1234" value={form.plate_number} error={formErrors.plate_number}
             onChange={e => setForm(f => ({ ...f, plate_number: e.target.value }))} disabled={busy} />
-          <Select label="Violation Type" value={form.violation_code} onChange={e => setForm(f => ({ ...f, violation_code: e.target.value }))} disabled={busy}>
+          <Select label="Violation Type" required value={form.violation_code} onChange={e => setForm(f => ({ ...f, violation_code: e.target.value }))} disabled={busy}>
             <option value="">Select a violation type</option>
             {types.map(t => <option key={t.violation_code} value={t.violation_code}>{t.violation_name}</option>)}
           </Select>
           {formErrors.violation_code && <p className="text-xs text-red-500 -mt-3">{formErrors.violation_code}</p>}
-          <Input label={slotType ? 'Slot where the vehicle is parked' : 'Slot (optional)'} placeholder="e.g. C-08" value={form.slot_code} error={formErrors.slot_code}
+          <Input label={slotType ? 'Slot where the vehicle is parked' : 'Slot (optional)'} required={!!slotType} placeholder="e.g. C-08" value={form.slot_code} error={formErrors.slot_code}
             onChange={e => setForm(f => ({ ...f, slot_code: e.target.value }))} disabled={busy} />
           {slotType && <p className="text-xs text-slate-500 -mt-2">The slot is compared with the vehicle's assigned slot; a mismatch alerts Parking Staff.</p>}
           <div>
-            <label className="text-sm font-medium text-slate-700 block mb-1.5">Notes</label>
-            <textarea rows={3} placeholder="Describe the violation..." value={form.description} disabled={busy}
+            <label htmlFor="violation-notes" className="text-sm font-medium text-slate-700 block mb-1.5">Notes<span className="ml-1 text-red-600" aria-hidden="true">*</span></label>
+            <textarea id="violation-notes" required rows={3} placeholder="Describe the violation..." value={form.description} disabled={busy}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
             {formErrors.description && <p className="text-xs text-red-500 mt-1">{formErrors.description}</p>}
