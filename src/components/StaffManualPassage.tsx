@@ -3,7 +3,7 @@ import { Button, Input, Modal, Select } from './ui';
 import { apiRequest } from '../lib/apiClient';
 import { staffBarrier } from '../lib/staffBarrier';
 
-type Vehicle = { name: string | null; vehicle: string; plate: string; parked: boolean; manual_target: string };
+type Vehicle = { name: string | null; vehicle: string; plate: string; parked: boolean; restriction?: string | null; manual_target: string };
 type Decision = { status: string; message: string; passage_id?: string; expires_at?: string };
 
 export default function StaffManualPassage({ vehicle, onClose, onChange }: { vehicle: Vehicle; onClose: () => void; onChange: () => void }) {
@@ -91,15 +91,16 @@ export default function StaffManualPassage({ vehicle, onClose, onChange }: { veh
       <div className="text-sm text-slate-600">
         {vehicle.name && <p className="font-semibold text-slate-800">{vehicle.name}</p>}
         <p>{vehicle.vehicle} <strong className="text-[#080677]">{vehicle.plate}</strong></p>
+        <p className={vehicle.restriction ? 'mt-1 text-amber-800' : 'mt-1 text-emerald-700'}>{vehicle.restriction ? `Restricted: ${vehicle.restriction}` : 'Eligible'}</p>
       </div>
       {!result && !passage && <>
-        <Select label="Manual access reason" value={reason} onChange={event => setReason(event.target.value)} disabled={busy}>
+        <Select label="Manual access reason" required value={reason} onChange={event => setReason(event.target.value)} disabled={busy}>
           <option value="">Select a reason</option>
           <option value="scanner_unavailable">RFID scanner unavailable</option>
           <option value="scan_failure">RFID scan failure</option>
           <option value="other">Other authorized reason</option>
         </Select>
-        {reason === 'other' && <Input label="Brief justification" value={justification} maxLength={240}
+        {reason === 'other' && <Input label="Brief justification" required value={justification} maxLength={240}
           onChange={event => setJustification(event.target.value)} disabled={busy} />}
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" checked={verified} disabled={busy} onChange={event => setVerified(event.target.checked)} />

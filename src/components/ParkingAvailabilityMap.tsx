@@ -28,7 +28,9 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
   audience?: 'visitor' | 'member' | 'admin';
   inside?: { total: number; cars: number; motorcycles: number };
 }) {
-  const technical = audience === 'visitor';
+  const visitor = audience === 'visitor';
+  // Layout design details and interaction hints are for signed-in campus members only.
+  const details = audience === 'member';
   const admin = audience === 'admin';
   const [rawData, setData] = useState<AvailabilityMap | null>(null);
   const [clock, setClock] = useState(performance.now());
@@ -80,7 +82,7 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
         <StatCard label="Configured Slots" value={data.overall.capacity} icon={<ParkingSquare size={18} />} color="sky" />
         <StatCard label="Maintenance" value={data.overall.maintenance} icon={<ParkingSquare size={18} />} color="amber" />
       </div>}
-      {technical && !!(data.overall.sensor_unavailable || data.overall.unverified_occupied) && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{data.overall.sensor_unavailable ?? 0} sensor slots are offline or uncertain; {data.overall.unverified_occupied ?? 0} have occupancy detected without a recorded slot assignment.</p>}
+      {visitor && !!data.overall.sensor_unavailable && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{data.overall.sensor_unavailable} {data.overall.sensor_unavailable === 1 ? 'slot is' : 'slots are'} temporarily unavailable.</p>}
       <Card className="p-3 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Map view" className="inline-flex rounded-xl border border-slate-200 p-1 bg-slate-50">
@@ -98,22 +100,20 @@ export default function ParkingAvailabilityMap({ audience = 'visitor', inside }:
         {admin && stats && <SelectedParkingStats audience="admin" scope={scope} stats={stats} inside={inside} />}
         {unmappedSelection && <p role="note" className="text-xs text-amber-800">Some configured slots are missing from the map. Verify their physical location before use.</p>}
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
-          {[['#22C55E', 'Available'], ['#EF4444', 'Occupied'], ['#9CA3AF', 'Maintenance'], ['#F59E0B', technical ? 'Sensor uncertain' : 'Status unknown'], ['#FFFFFF', 'Unassigned painted bay']].map(([color, label]) => <span key={label} className="flex items-center gap-2"><i className="h-3 w-3 rounded border border-slate-300" style={{background: color}} />{label}</span>)}
+          {[['#22C55E', 'Available'], ['#EF4444', 'Occupied'], ['#9CA3AF', 'Maintenance'], ['#F59E0B', 'Status unknown'], ['#FFFFFF', 'Unassigned painted bay']].map(([color, label]) => <span key={label} className="flex items-center gap-2"><i className="h-3 w-3 rounded border border-slate-300" style={{background: color}} />{label}</span>)}
         </div>
         {view === 'plan' ? <>
-          {!admin && <Button size="sm" variant="outline" aria-pressed={measurements} onClick={() => setMeasurements(value => !value)}>{measurements ? 'Hide measurements' : 'Show measurements'}</Button>}
-          <ParkingMap data={data} highlight={null} onSelect={choose} focusArea={focus} showMeasurements={!admin && measurements} />
-          {!admin && measurements && <ParkingMeasurements geometry={data.geometry} slots={data.slots} />}
-        </> : <ParkingMapView showDesignDetails={!admin} onUsePlan={() => setView('plan')} data={data} viewMode="3d" highlight={null} selectedId={selectedId} recent={NO_CHANGES} gateOnline={false} onSelect={choose} onGate={() => {}} focusArea={focus} />}
-        {!admin && <p className="text-xs text-slate-500">Drag to move · pinch or use +/− to zoom · select a slot for availability.</p>}
-        {technical && <p className="text-xs text-slate-500">Counts combine recorded slot assignments and fresh readings from mapped slot sensors. Offline or uncertain sensor slots are unavailable. A sensor detects occupancy, not vehicle identity. The parking layout is a proposal. Availability does not reserve a space.</p>}
-        {technical && unplaced > 0 && <p className="text-xs text-slate-500">Totals include {unplaced} configured slots awaiting map positions. Only mapped bays appear on this layout.</p>}
+          {details && <Button size="sm" variant="outline" aria-pressed={measurements} onClick={() => setMeasurements(value => !value)}>{measurements ? 'Hide measurements' : 'Show measurements'}</Button>}
+          <ParkingMap data={data} highlight={null} onSelect={choose} focusArea={focus} showMeasurements={details && measurements} />
+          {details && measurements && <ParkingMeasurements geometry={data.geometry} slots={data.slots} />}
+        </> : <ParkingMapView showDesignDetails={details} onUsePlan={() => setView('plan')} data={data} viewMode="3d" highlight={null} selectedId={selectedId} recent={NO_CHANGES} gateOnline={false} onSelect={choose} onGate={() => {}} focusArea={focus} />}
+        {details && <p className="text-xs text-slate-500">Drag to move · pinch or use +/− to zoom · select a slot for availability.</p>}
         <p className="text-xs text-slate-400">Updated {formatCampusDateTime(data.generated_at)}{!admin && ` · Checks every ${POLL_MS / 1000} seconds while visible`}</p>
       </Card>
       {audience !== 'admin' && <div className="grid sm:grid-cols-2 gap-3">{data.areas.map(area => <Card key={area.area_code} className="p-4 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-[#080677]">{area.area_name}</span><span className="text-sm text-slate-600"><strong className="text-green-700">{area.available}</strong> / {area.capacity} available</span></Card>)}</div>}
     </>}
     <Modal open={!!selected} onClose={() => setSelectedId(null)} title={`Slot ${selected?.slot_code ?? ''}`} size="sm">
-      {selected && <div className="space-y-3 text-sm"><p className="font-semibold text-[#080677]">{selected.area_name}</p><p className="capitalize">{!technical ? (selected.status === 'unknown' ? 'Unavailable' : selected.status) : selected.status === 'unknown' ? 'Sensor offline or uncertain — unavailable for allocation' : selected.status === 'occupied' && selected.sensor?.state === 'occupied' ? 'Occupied (sensor detection does not verify vehicle identity)' : selected.status}</p>{!admin && <p><strong>Proposed bay size:</strong> {proposedSlotSize(data, selected.slot_code) ?? 'No measured position established for this code.'}</p>}{selected.accessible && <p>Accessible / PWD bay</p>}{data?.geometry.proposed_slot_codes?.includes(selected.slot_code) && <p className="text-amber-800">Proposed map position; campus confirmation is pending.</p>}{!admin && <p className="text-slate-500">Availability can change before you arrive. Follow the parking staff’s directions.</p>}<Button onClick={() => setSelectedId(null)}>Close</Button></div>}
+      {selected && <div className="space-y-3 text-sm"><p className="font-semibold text-[#080677]">{selected.area_name}</p><p className="capitalize">{selected.status === 'unknown' ? 'Unavailable' : selected.status}</p>{details && <p><strong>Proposed bay size:</strong> {proposedSlotSize(data, selected.slot_code) ?? 'No measured position established for this code.'}</p>}{selected.accessible && <p>Accessible / PWD bay</p>}{details && data?.geometry.proposed_slot_codes?.includes(selected.slot_code) && <p className="text-amber-800">Proposed map position; campus confirmation is pending.</p>}{!admin && <p className="text-slate-500">Availability can change before you arrive. Follow the parking staff’s directions.</p>}<Button onClick={() => setSelectedId(null)}>Close</Button></div>}
     </Modal>
   </div>;
 }

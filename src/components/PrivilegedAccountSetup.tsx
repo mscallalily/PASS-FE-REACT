@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, KeyRound, MailCheck, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, getToken } from '../lib/apiClient';
-import { Button, Input } from './ui';
+import { Button, Input, PasswordInput } from './ui';
 import { PassMark } from './Brand';
 
 export interface AccountSetupState {
@@ -108,8 +108,8 @@ function PrivilegedAccountSetup({ initial }: { initial: AccountSetupState }) {
             <div className="flex items-center gap-2 text-green-800 text-sm"><CheckCircle2 size={18} />Email activated</div>
             <h2 className="font-semibold text-slate-800 flex gap-2 items-center"><KeyRound size={20} />Choose your own password</h2>
             <p className="text-sm text-slate-600">Use at least 12 characters with uppercase and lowercase letters and a number. Choose a different password from the temporary password.</p>
-            <Input label="New password" aria-label="New password" type="password" value={password} autoComplete="new-password" required minLength={12} maxLength={72} disabled={busy} onChange={e => setPassword(e.target.value)} />
-            <Input label="Confirm new password" aria-label="Confirm new password" type="password" value={confirmation} autoComplete="new-password" required minLength={12} maxLength={72} disabled={busy} onChange={e => setConfirmation(e.target.value)} />
+            <PasswordInput label="New password" value={password} autoComplete="new-password" required minLength={12} maxLength={72} disabled={busy} onChange={e => setPassword(e.target.value)} />
+            <PasswordInput label="Confirm new password" value={confirmation} autoComplete="new-password" required minLength={12} maxLength={72} disabled={busy} onChange={e => setConfirmation(e.target.value)} />
             {confirmation && password !== confirmation && <p className="text-sm text-red-700">Passwords must match.</p>}
             <Button type="submit" className="w-full" disabled={busy || !password || password !== confirmation}>{busy ? 'Saving…' : 'Save password & open dashboard'}</Button>
           </form>}

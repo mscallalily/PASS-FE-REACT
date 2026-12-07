@@ -210,7 +210,7 @@ export default function RegistrationVehicleForm({
           ["registration_valid_until", "Registration valid until"],
         ].map(([key, label]) => (
           <label key={key} className="text-sm font-medium">
-            {label}
+            {label}{key !== "year_model" && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}
             <input
               aria-label={label}
               type={
@@ -231,7 +231,7 @@ export default function RegistrationVehicleForm({
         ))}
       </div>
       <label className="block text-sm font-medium">
-        Vehicle type
+        Vehicle type<span className="ml-1 text-red-600" aria-hidden="true">*</span>
         <select
           aria-label="Vehicle type"
           value={fields.vehicle_type}
@@ -257,7 +257,7 @@ export default function RegistrationVehicleForm({
         </select>
       </label>
       <label className="block text-sm font-medium">
-        Registered owner relationship
+        Registered owner relationship<span className="ml-1 text-red-600" aria-hidden="true">*</span>
         <select
           value={fields.ownership_relationship}
           onChange={(e) =>
@@ -273,7 +273,7 @@ export default function RegistrationVehicleForm({
       </label>
       {fields.ownership_relationship !== "owner" && (
         <label className="block text-sm">
-          Explain your authorization to use this vehicle
+          Explain your authorization to use this vehicle<span className="ml-1 text-red-600" aria-hidden="true">*</span>
           <textarea
             className="mt-1 w-full rounded-xl border p-3"
             value={fields.ownership_explanation}
