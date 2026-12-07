@@ -110,7 +110,7 @@ function VehiclePage({ filters, page, setPage, openHistory, openManual, revision
     {records && <Table data={records.data} columns={[
       { key: 'name', label: 'User Name', render: (row: Vehicle) => row.name || '\u2014' },
       { key: 'vehicle', label: 'Vehicle' },
-      { key: 'plate', label: 'Plate Number', render: (row: Vehicle) => <span className="font-mono font-semibold text-[#132A4A]">{row.plate}</span> },
+      { key: 'plate', label: 'Plate Number', render: (row: Vehicle) => <span className="font-mono font-semibold text-[#080677]">{row.plate}</span> },
       { key: 'status', label: 'Parking Status', render: (row: Vehicle) => <div className="space-y-1">
         <div className="flex flex-wrap gap-2">
           <Badge variant={row.parked ? 'info' : 'default'}>{row.parked ? 'Inside' : 'Outside'}</Badge>

@@ -161,7 +161,7 @@ function ReportSlotModal({ transaction, presetSlot, onClose, onDone }: {
       {transaction && (
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
-            <span className="font-mono font-bold text-[#132A4A]">{transaction.plate_number}</span> is assigned to{' '}
+            <span className="font-mono font-bold text-[#080677]">{transaction.plate_number}</span> is assigned to{' '}
             <span className="font-semibold">{transaction.slot_code ?? 'no slot'}</span>. Enter the slot where you see the vehicle.
             The same slot confirms the assignment; a different slot records a wrong-slot incident and alerts Parking Staff.
           </p>
@@ -259,7 +259,7 @@ function EntryExitRecords({ areas, notify }: {
           columns={[
             { key: 'plate', label: 'Plate', render: (t: TransactionRow) => (
               <div>
-                <span className="font-mono font-bold text-[#132A4A]">{t.plate_number}</span>
+                <span className="font-mono font-bold text-[#080677]">{t.plate_number}</span>
                 {t.vehicle_type && <p className="text-xs text-slate-400">{t.vehicle_type}</p>}
               </div>
             )},
@@ -501,7 +501,7 @@ function ParkingLayout({ notify, highlight, onHighlight }: {
   const colors = selected ? slotFill(selected) : null;
   const gateOnline = (data?.gate?.gate_status ?? 'online') === 'online';
   const segment = (active: boolean) =>
-    `px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 ${active ? 'bg-[#132A4A] text-white' : 'text-slate-600 hover:bg-blue-50'}`;
+    `px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 ${active ? 'bg-[#080677] text-white' : 'text-slate-600 hover:bg-blue-50'}`;
 
   return (
     <section aria-label="Parking Layout" className="space-y-5">
@@ -700,8 +700,8 @@ function MyParkedVehicle() {
       <Card key={s.transaction_id} className="p-5 flex flex-wrap items-center gap-4 border-[#2563EB]/30">
         <div className="w-14 h-14 rounded-2xl bg-[#2563EB]/10 flex items-center justify-center"><Car size={26} className="text-[#2563EB]" /></div>
         <div className="flex-1 min-w-[180px]">
-          <p className="text-sm text-slate-500">Your vehicle <span className="font-mono font-bold text-[#132A4A]">{s.plate_number}</span> is parked at</p>
-          <p className="text-2xl font-bold text-[#132A4A]">{s.slot_code ?? '—'} <span className="text-base font-medium text-slate-500">· {s.parking_area}</span></p>
+          <p className="text-sm text-slate-500">Your vehicle <span className="font-mono font-bold text-[#080677]">{s.plate_number}</span> is parked at</p>
+          <p className="text-2xl font-bold text-[#080677]">{s.slot_code ?? '—'} <span className="text-base font-medium text-slate-500">· {s.parking_area}</span></p>
           <p className="text-xs text-slate-400">Since {formatDateTime(s.entry_datetime)}</p>
         </div>
       </Card>

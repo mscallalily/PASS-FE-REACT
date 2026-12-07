@@ -670,7 +670,7 @@ export default function VehicleManagement() {
           <Card>
             <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="font-semibold text-[#132A4A]">Registered Vehicles</h3>
+                <h3 className="font-semibold text-[#080677]">Registered Vehicles</h3>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={loadingVehicles} onClick={() => setVehicleReloadKey(key => key + 1)}><RefreshCw size={14} className={loadingVehicles ? 'animate-spin' : ''} /> Refresh</Button>
@@ -685,8 +685,8 @@ export default function VehicleManagement() {
                 const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ');
                 const status = vehicle.authorizationStatus || vehicle.status;
                 const expired = isPast(vehicle.validity);
-                return <article key={vehicle.id} aria-label={`Vehicle ${vehicle.plate}`} className={`min-w-0 overflow-hidden rounded-2xl border-2 ${vehicle.parkedNow ? 'border-[#132A4A] shadow-sm' : 'border-slate-200'}`}>
-                  <div className="flex items-start gap-3 p-4 sm:p-5 bg-slate-50 text-[#132A4A]">
+                return <article key={vehicle.id} aria-label={`Vehicle ${vehicle.plate}`} className={`min-w-0 overflow-hidden rounded-2xl border-2 ${vehicle.parkedNow ? 'border-[#080677] shadow-sm' : 'border-slate-200'}`}>
+                  <div className="flex items-start gap-3 p-4 sm:p-5 bg-slate-50 text-[#080677]">
                     <Car size={28} className="shrink-0 mt-1" />
                     <div className="min-w-0 flex-1">
                       {name && <p className="font-semibold break-words">{name}</p>}
@@ -739,7 +739,7 @@ export default function VehicleManagement() {
 )}
           {<Table
             columns={[
-              { key: 'plate', label: 'Plate No.', render: v => <span className="font-mono font-bold text-[#132A4A]">{v.plate}</span> },
+              { key: 'plate', label: 'Plate No.', render: v => <span className="font-mono font-bold text-[#080677]">{v.plate}</span> },
               { key: 'vehicle', label: 'Vehicle', render: v => `${v.year} ${v.make} ${v.model}` },
               { key: 'type', label: 'Type' },
               { key: 'color', label: 'Color' },
@@ -759,7 +759,7 @@ export default function VehicleManagement() {
           {loadingVehicles && <p role="status" className="px-5 py-3 text-sm text-slate-500">Loading…</p>}
           {vehicleError && <p role="alert" className="px-5 py-3 text-sm text-red-700">{vehicleError}</p>}
           {!loadingVehicles && !vehicleError && <Table columns={[
-            { key: 'plate', label: 'Plate Number', render: (vehicle: VehicleRow) => <span className="font-mono font-bold text-[#132A4A]">{vehicle.plate}</span> },
+            { key: 'plate', label: 'Plate Number', render: (vehicle: VehicleRow) => <span className="font-mono font-bold text-[#080677]">{vehicle.plate}</span> },
             { key: 'rfidUid', label: 'RFID UID', render: (vehicle: VehicleRow) => vehicle.rfidUid ? <span className="font-mono text-xs break-all">{vehicle.rfidUid}</span> : <span className="text-xs text-slate-400">Not Assigned</span> },
             { key: 'rfidAssignedAt', label: 'Assigned Date', render: (vehicle: VehicleRow) => vehicle.rfidUid && vehicle.rfidAssignedAt ? <span className="text-xs text-slate-500">{formatCampusDateTime(vehicle.rfidAssignedAt)}</span> : <span className="text-xs text-slate-300">—</span> },
             { key: 'remarks', label: 'Remarks', render: (vehicle: VehicleRow) => { const [label, variant] = RFID_STATE[vehicle.rfidState ?? 'not_assigned'] ?? RFID_STATE.not_assigned; return <Badge variant={variant}>{label}</Badge>; } },
@@ -793,7 +793,7 @@ export default function VehicleManagement() {
           ) : (
             <Table
               columns={[
-                { key: 'plate_number', label: 'Plate No.', render: (r: VehicleAuthorizationRow) => <span className="font-mono font-bold text-[#132A4A]">{r.plate_number}</span> },
+                { key: 'plate_number', label: 'Plate No.', render: (r: VehicleAuthorizationRow) => <span className="font-mono font-bold text-[#080677]">{r.plate_number}</span> },
                 { key: 'vehicle', label: 'Vehicle', render: (r: VehicleAuthorizationRow) => (
                   <div>
                     <p className="text-slate-700">{vehicleDescription(r)}</p>
@@ -871,9 +871,9 @@ export default function VehicleManagement() {
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
               {pendingAction.kind === 'suspend' ? (
-                <>Suspend the authorization for <span className="font-mono font-bold text-[#132A4A]">{pendingAction.row.plate_number}</span>? The vehicle will be treated as unauthorized until the suspension is lifted.</>
+                <>Suspend the authorization for <span className="font-mono font-bold text-[#080677]">{pendingAction.row.plate_number}</span>? The vehicle will be treated as unauthorized until the suspension is lifted.</>
               ) : (
-                <>Lift the suspension for <span className="font-mono font-bold text-[#132A4A]">{pendingAction.row.plate_number}</span>? The authorization will return to Approved if the vehicle still meets all approval and access requirements.</>
+                <>Lift the suspension for <span className="font-mono font-bold text-[#080677]">{pendingAction.row.plate_number}</span>? The authorization will return to Approved if the vehicle still meets all approval and access requirements.</>
               )}
             </p>
             {pendingAction.kind === 'suspend' && (
@@ -911,12 +911,12 @@ export default function VehicleManagement() {
       <Modal open={!!selected} onClose={() => setSelected(null)} title="Vehicle Details">
         {selected && (
           <div className="space-y-4">
-            <div className="bg-[#F5F7FB] rounded-xl p-5 flex items-center gap-4">
+            <div className="bg-[#F4F7FB] rounded-xl p-5 flex items-center gap-4">
               <div className="w-16 h-16 bg-[#2563EB]/10 rounded-2xl flex items-center justify-center">
                 <Car size={32} className="text-[#2563EB]" />
               </div>
               <div>
-                <p className="font-mono font-bold text-2xl text-[#132A4A]">{selected.plate}</p>
+                <p className="font-mono font-bold text-2xl text-[#080677]">{selected.plate}</p>
                 <p className="text-slate-500">{selected.year} {selected.make} {selected.model}</p>
                 <Badge variant={statusBadge(selected.status)}>{selected.status}</Badge>
               </div>
@@ -974,7 +974,7 @@ export default function VehicleManagement() {
             {crFile && (
               <section aria-label="Review vehicle details" className="rounded-xl border border-slate-200 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <h4 className="font-semibold text-[#132A4A]">Review vehicle details</h4>
+                  <h4 className="font-semibold text-[#080677]">Review vehicle details</h4>
                   {!readingDocuments && (
                     <button type="button" disabled={registerBusy} onClick={() => setEditingDetails(v => !v)} className="text-sm font-semibold text-[#2563EB] hover:underline disabled:opacity-50">
                       {editingDetails ? 'Done' : 'Correct details'}

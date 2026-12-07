@@ -75,7 +75,7 @@ export default function BackupRecovery() {
     {message && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 break-words">{message}</p>}
     <Card className="p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="flex items-center gap-2 font-semibold text-[#132A4A]"><Database size={18} />Database backups</h2>
+        <div><h2 className="flex items-center gap-2 font-semibold text-[#080677]"><Database size={18} />Database backups</h2>
           <p className="mt-1 text-sm text-slate-500">Full copies of the PASS database for recovery. Report exports are not backups.</p></div>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!!busy} onClick={create}>{busy === 'create' ? <><RefreshCw size={15} className="animate-spin" />Creating…</> : <><Database size={15} />Create backup</>}</Button>
@@ -84,20 +84,20 @@ export default function BackupRecovery() {
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5 text-xs" aria-label="What a backup includes">
-        {INCLUDES.map(([key, label]) => { const included = !['mock_sis_database', 'uploaded_documents'].includes(key); return <span key={key} className={'rounded-md px-2 py-1 ' + (included ? 'bg-blue-50 text-[#132A4A]' : 'bg-slate-100 text-slate-500 line-through')}>{label}{included ? '' : ' (not included)'}</span>; })}
+        {INCLUDES.map(([key, label]) => { const included = !['mock_sis_database', 'uploaded_documents'].includes(key); return <span key={key} className={'rounded-md px-2 py-1 ' + (included ? 'bg-blue-50 text-[#080677]' : 'bg-slate-100 text-slate-500 line-through')}>{label}{included ? '' : ' (not included)'}</span>; })}
       </div>
       {loading && !rows ? <p role="status" className="py-6 text-center text-sm text-slate-500">Loading backups…</p>
         : !rows?.length ? <p className="py-6 text-center text-sm text-slate-500">No backups yet.</p>
-        : <div className="overflow-x-auto" role="region" aria-label="Database backup records" tabIndex={0}><table className="pass-backup-table pass-responsive-table w-full text-sm"><thead><tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-          {['Created', 'Schema version', 'Database', 'Size', 'Checksum', 'Status', 'Actions'].map(h => <th scope="col" key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+        : <div className="overflow-x-auto"><table className="pass-responsive-table w-full text-sm"><thead><tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+          {['Created', 'Schema version', 'Database', 'Size', 'Checksum', 'Status', ''].map(h => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
           <tbody>{rows.map(b => <tr key={b.id} className="border-b border-slate-50 align-top">
-            <td data-label="Created" className="px-3 py-2"><div className="pass-cell-value"><p>{formatCampusDateTime(b.created_at)}</p><p className="text-xs text-slate-500">{b.created_by}{b.origin === 'imported' ? ' · imported' : ''}</p></div></td>
-            <td data-label="Schema version" className="px-3 py-2 font-mono text-xs break-all"><div className="pass-cell-value">{b.schema_version}</div></td>
-            <td data-label="Database" className="px-3 py-2"><div className="pass-cell-value"><p>{b.database}</p><p className="font-mono text-xs text-slate-500">{b.database_identifier}</p></div></td>
-            <td data-label="Size" className="px-3 py-2 whitespace-nowrap"><div className="pass-cell-value">{size(b.size)}</div></td>
-            <td data-label="Checksum" className="px-3 py-2 font-mono text-xs" title={b.sha256 ?? ''}><div className="pass-cell-value">{b.sha256?.slice(0, 12)}…</div></td>
-            <td data-label="Status" className="px-3 py-2"><div className="pass-cell-value"><Badge variant={STATUS[b.status] ?? 'default'}>{b.status.replace(/_/g, ' ')}</Badge></div></td>
-            <td data-label="Actions" className="px-3 py-2"><div className="pass-cell-value flex flex-wrap gap-2">
+            <td className="px-3 py-2"><p className="whitespace-nowrap">{formatCampusDateTime(b.created_at)}</p><p className="text-xs text-slate-500">{b.created_by}{b.origin === 'imported' ? ' · imported' : ''}</p></td>
+            <td className="px-3 py-2 font-mono text-xs break-all">{b.schema_version}</td>
+            <td className="px-3 py-2"><p>{b.database}</p><p className="font-mono text-xs text-slate-500">{b.database_identifier}</p></td>
+            <td className="px-3 py-2 whitespace-nowrap">{size(b.size)}</td>
+            <td className="px-3 py-2 font-mono text-xs" title={b.sha256 ?? ''}>{b.sha256?.slice(0, 12)}…</td>
+            <td className="px-3 py-2"><Badge variant={STATUS[b.status] ?? 'default'}>{b.status.replace(/_/g, ' ')}</Badge></td>
+            <td className="px-3 py-2"><div className="flex gap-2">
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => download(b)}><Download size={14} />Download<span className="sr-only"> {b.id}</span></Button>
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => check(b)}><ShieldCheck size={14} />{busy === 'verify:' + b.id ? 'Verifying…' : 'Verify'}<span className="sr-only"> {b.id}</span></Button>
             </div></td>
@@ -106,7 +106,7 @@ export default function BackupRecovery() {
 
     <Card className="p-4 sm:p-6 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="font-semibold text-[#132A4A]">History triggers</h2><p className="mt-1 text-sm text-slate-500">Checks that record history captures every current column, never sensitive ones, and cannot be edited or deleted.</p></div>
+        <div><h2 className="font-semibold text-[#080677]">History triggers</h2><p className="mt-1 text-sm text-slate-500">Checks that record history captures every current column, never sensitive ones, and cannot be edited or deleted.</p></div>
         <Button variant="outline" disabled={!!busy} onClick={checkTriggers}><ShieldCheck size={15} />{busy === 'triggers' ? 'Checking…' : 'Verify history triggers'}</Button>
       </div>
       {triggers && <div role="status" className={'rounded-lg p-3 text-sm ' + (triggers.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700')}>
@@ -117,7 +117,7 @@ export default function BackupRecovery() {
     </Card>
 
     {restore && <Card className="p-4 sm:p-6 text-sm text-slate-600 space-y-2">
-      <h2 className="font-semibold text-[#132A4A]">Restore</h2>
+      <h2 className="font-semibold text-[#080677]">Restore</h2>
       <p>{restore.reason}</p>
       <code className="block overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">{restore.command} --confirm=&lt;backup-id&gt;</code>
       <p className="text-xs text-slate-500">Full procedure: {restore.guide} on the server.</p>

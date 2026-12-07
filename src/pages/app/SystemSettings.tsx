@@ -75,7 +75,7 @@ export default function SystemSettings({ embedded = false }: { embedded?: boolea
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 break-words">{error}{!form && <Button className="mt-3" variant="outline" onClick={() => setRevision(value => value + 1)}>Try again</Button>}</div>}
     {message && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>}
     {form && <Card className="p-4 sm:p-6">
-      <h2 className="mb-5 flex items-center gap-2 font-semibold text-[#132A4A]"><Settings size={18} />General Information</h2>
+      <h2 className="mb-5 flex items-center gap-2 font-semibold text-[#080677]"><Settings size={18} />General Information</h2>
       <form onSubmit={save} className="space-y-5">
         <Input label="System Name" required maxLength={150} error={errors.system_name} {...field('system_name')} />
         <Input label="Institution Name" required maxLength={150} error={errors.institution_name} {...field('institution_name')} />

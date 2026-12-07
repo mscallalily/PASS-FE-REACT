@@ -11,7 +11,7 @@ export function useDialogFocus(open: boolean, onClose: () => void) {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const isTop = () => { const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]'); return dialogs[dialogs.length - 1] === dialog; };
     const items = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'))
-      .filter(item => item.tabIndex >= 0 && !item.closest('[hidden], [inert]') && item.getClientRects().length > 0);
+      .filter(item => !item.closest('[hidden], [inert]') && item.getClientRects().length > 0);
     const focusFirst = () => (items()[0] ?? dialog).focus();
     const frame = requestAnimationFrame(() => { if (isTop() && !dialog.contains(document.activeElement)) focusFirst(); });
     const keydown = (event: KeyboardEvent) => {

@@ -36,14 +36,14 @@ export default function EmailCodeVerification({ initialEmail = '', notice = '' }
     } finally { window.clearTimeout(timer); setBusy(false); }
   };
   return <section className="bg-white rounded-2xl border border-blue-100 p-6 max-w-md w-full mx-auto text-left">
-    <h1 className="text-2xl font-bold text-[#132A4A] mb-3">Verify your email</h1>
+    <h1 className="text-2xl font-bold text-[#080677] mb-3">Verify your email</h1>
     <p className="text-sm text-slate-600 mb-4">Enter the 6-digit code sent to your inbox. Codes expire in 10 minutes. Check spam too.</p>
     {message && <p role="status" className="bg-green-50 text-green-800 p-3 rounded-xl mb-4">{message}</p>}
     {error && <p role="alert" className="bg-red-50 text-red-700 p-3 rounded-xl mb-4">{error}</p>}
     {!verified && <form onSubmit={e => { e.preventDefault(); request(true); }} className="space-y-4">
       <label className="block text-sm">Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required className="block w-full border rounded-xl p-3 mt-1" /></label>
       <label className="block text-sm">Verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} className="block w-full border rounded-xl p-3 mt-1 tracking-widest" /></label>
-      <button disabled={busy} data-variant="primary" className="pass-button w-full rounded-xl bg-blue-700 text-white py-3 disabled:opacity-50">{busy ? 'Please wait…' : 'Verify email'}</button>
+      <button disabled={busy} className="w-full rounded-xl bg-blue-700 text-white py-3 disabled:opacity-50">{busy ? 'Please wait…' : 'Verify email'}</button>
       <button type="button" disabled={busy || cooldown > 0} onClick={() => request(false)} className="w-full text-blue-700 underline disabled:opacity-50">{cooldown ? `Resend code in ${cooldown}s` : 'Send / resend code'}</button>
     </form>}
     <Link to="/login" className="block text-center mt-5 text-blue-700 underline">{verified ? 'Continue to sign in' : 'Back to sign in'}</Link>

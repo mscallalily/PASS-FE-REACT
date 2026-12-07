@@ -327,7 +327,7 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
               )}
 
               <div>
-                <h4 className="text-sm font-semibold text-[#132A4A] mb-2">Automatic document decision</h4>
+                <h4 className="text-sm font-semibold text-[#080677] mb-2">Automatic document decision</h4>
                 {!ocr ? (
                   <p className="text-sm text-slate-400">{selected.verification_status === 'processing' ? 'The check is running…' : 'No automatic check result is stored for this submission.'}</p>
                 ) : (
@@ -404,9 +404,8 @@ export default function LicenseReviewQueue({ onToast }: { onToast: (message: str
             </p>
             {decision && (
               <div>
-                <label htmlFor="license-review-reason" className="text-sm font-medium text-slate-700 block mb-1.5">{decision.decision === 'needs_correction' ? 'What needs to be corrected?' : 'Reason for the staff exception'}</label>
+                <label className="text-sm font-medium text-slate-700 block mb-1.5">{decision.decision === 'needs_correction' ? 'What needs to be corrected?' : 'Reason for the staff exception'}</label>
                 <textarea
-                  id="license-review-reason"
                   value={reason}
                   onChange={e => setReason(e.target.value)}
                   rows={3}

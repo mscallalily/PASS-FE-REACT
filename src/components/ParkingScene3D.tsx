@@ -313,7 +313,7 @@ const Scene = memo(function Scene({ data, slots, trays, trees, highlight, select
       <title>{`${g.gate.label} — shared gate for cars and motorcycles (RFID, Visitor QR, plate)`}</title>
       {/* Guard house */}
       <Prism footprint={rect(booth[0], booth[1], 9, 7.5, roadDeg)} z0={GRASS} z1={GRASS + 9} top="#F1F5F9" side="#E2E8F0" />
-      <Prism footprint={rect(booth[0], booth[1], 11, 9.5, roadDeg)} z0={GRASS + 9} z1={GRASS + 10.4} top="#132A4A" side="#132A4A" />
+      <Prism footprint={rect(booth[0], booth[1], 11, 9.5, roadDeg)} z0={GRASS + 9} z1={GRASS + 10.4} top="#080677" side="#080677" />
       {/* Median with readers */}
       <Prism footprint={rect(...offset(gateAt, roadDeg, 2), 16, 2.2, roadDeg)} z0={ROAD} z1={ROAD + 0.8} top="#E2E8F0" side="#94A3B8" />
       {[-4, 6].map(u => {
@@ -331,7 +331,7 @@ const Scene = memo(function Scene({ data, slots, trays, trees, highlight, select
       {[[-1, -12.6], [5, 12.6]].map(([u, v]) => <Prism key={`h${v}`} footprint={rect(...pillar(u, v), 2.4, 2.4, roadDeg)} z0={ROAD} z1={ROAD + 7.4} top="#FACC15" side="#CA8A04" />)}
       {/* Gantry post (south), beam and the access sign */}
       <Prism footprint={rect(...pillar(2, 14.5), 1.6, 1.6, roadDeg)} z0={ROAD} z1={ROAD + 14} top="#CBD5E1" side="#94A3B8" />
-      <Prism footprint={rect(...pillar(2, 0), 1.6, 30.6, roadDeg)} z0={ROAD + 12.6} z1={ROAD + 14.2} top="#1E1B8F" side="#132A4A" />
+      <Prism footprint={rect(...pillar(2, 0), 1.6, 30.6, roadDeg)} z0={ROAD + 12.6} z1={ROAD + 14.2} top="#1E1B8F" side="#080677" />
       {(() => {
         const [sx, sy] = P(...pillar(2, 0), ROAD + 14.2);
         return (
@@ -634,9 +634,9 @@ const Scene = memo(function Scene({ data, slots, trays, trees, highlight, select
 
       {/* Gate label */}
       <g onClick={onGate} className="cursor-pointer">
-        <line x1={gateTop[0]} y1={gateTop[1]} x2={gateLabel[0] - 6} y2={gateLabel[1] + 9} stroke="#132A4A" strokeWidth={0.6} />
+        <line x1={gateTop[0]} y1={gateTop[1]} x2={gateLabel[0] - 6} y2={gateLabel[1] + 9} stroke="#080677" strokeWidth={0.6} />
         <g transform={`translate(${gateLabel[0]} ${gateLabel[1]})`}>
-          <rect x={-6} y={-8} width={122} height={22} rx={4} fill="#132A4A" stroke="#FFFFFF" strokeWidth={0.6} />
+          <rect x={-6} y={-8} width={122} height={22} rx={4} fill="#080677" stroke="#FFFFFF" strokeWidth={0.6} />
           <text x={0} y={1} fontSize={6.5} fontWeight={800} fill="#FFFFFF">{g.gate.label}</text>
           <text x={0} y={9} fontSize={4} fill="#BFDBFE">{g.gate.sublabel} · RFID / Visitor QR</text>
           <circle cx={109} cy={-2} r={1.8} fill={gateOnline ? '#22C55E' : '#F59E0B'} />

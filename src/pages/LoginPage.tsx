@@ -53,7 +53,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="pass-auth min-h-screen grid lg:grid-cols-[1fr_1.1fr] bg-[#F5F7FB]">
+    <div className="min-h-screen grid lg:grid-cols-[1fr_1.1fr] bg-[#F4F7FB]">
       <CampusPhoto className="hidden lg:block">
         <div className="h-full flex flex-col justify-between p-10 text-white">
           <DyciLogo onDark className="h-14" />
@@ -65,7 +65,7 @@ export default function LoginPage() {
               Parking Access and Space Management System
             </h2>
 
-            <p className="mt-3 text-[#BFDBFE] text-sm leading-relaxed">
+            <p className="mt-3 text-[#96D1F2] text-sm leading-relaxed">
               Authorized campus vehicle access, parking occupancy and visitor
               passes for the Dr. Yanga&apos;s Colleges community.
             </p>
@@ -84,7 +84,7 @@ export default function LoginPage() {
               <PassMark size="xl" />
             </div>
 
-            <h1 className="text-2xl font-bold text-[#132A4A]">
+            <h1 className="text-2xl font-bold text-[#080677]">
               Sign in to PASS
             </h1>
 
@@ -94,7 +94,7 @@ export default function LoginPage() {
           </div>
 
           {/* Login Card */}
-          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-5 sm:p-8">
+          <div className="bg-white rounded-2xl shadow-lg border border-blue-100 p-8">
             {error && (
               <div
                 role="alert"
@@ -121,7 +121,7 @@ export default function LoginPage() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address or institutional ID"
+                  placeholder="email@university.edu"
                   required
                   disabled={loading}
                   className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent disabled:opacity-60"
@@ -183,7 +183,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                data-variant="primary" className="pass-button w-full flex items-center justify-center gap-2 bg-[#132A4A] hover:bg-[#1D4ED8] text-white font-semibold py-3 rounded-lg transition-colors disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 bg-[#080677] hover:bg-[#0a0a99] text-white font-semibold py-3 rounded-lg transition-colors disabled:opacity-60"
               >
                 {loading ? (
                   <>

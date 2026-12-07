@@ -12,14 +12,14 @@ const STEPS = [
 
 export default function GuestLandingPage() {
   return (
-    <div className="pass-public min-h-screen bg-white font-['Inter']">
+    <div className="min-h-screen bg-white font-['Inter']">
       {/* Nav — same as home page */}
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-blue-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <Link to="/"><BrandLockup /></Link>
           <div className="flex items-center gap-2">
             <Link to="/login" className="px-4 py-2 text-sm font-medium text-[#2563EB] hover:bg-blue-50 rounded-lg transition-colors">Sign In</Link>
-            <Link to="/register" className="px-4 py-2 text-sm font-medium bg-[#132A4A] text-white rounded-lg hover:bg-[#1D4ED8] transition-colors">Register</Link>
+            <Link to="/register" className="px-4 py-2 text-sm font-medium bg-[#080677] text-white rounded-lg hover:bg-[#0a0a99] transition-colors">Register</Link>
           </div>
         </div>
       </nav>
@@ -29,7 +29,7 @@ export default function GuestLandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 text-white">
           <div className="max-w-2xl">
             <GoldRule className="mb-5" />
-            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-[#BFDBFE] px-3 py-1.5 rounded-full text-xs font-medium mb-4">
+            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-[#96D1F2] px-3 py-1.5 rounded-full text-xs font-medium mb-4">
               <Info size={14} /> Guest / Visitor Access
             </div>
             <h1 className="text-4xl lg:text-5xl font-bold leading-tight mb-5">Visiting the DYCI campus?</h1>
@@ -37,7 +37,7 @@ export default function GuestLandingPage() {
               Create an account, request a visit, and get your QR pass after approval.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/register/guest" className="flex items-center gap-2 px-6 py-3 bg-[#BFDBFE] text-[#132A4A] font-bold rounded-lg hover:bg-[#b4def6] transition-colors">
+              <Link to="/register/guest" className="flex items-center gap-2 px-6 py-3 bg-[#96D1F2] text-[#080677] font-bold rounded-lg hover:bg-[#b4def6] transition-colors">
                 <UserPlus size={18} /> Register as Guest <ChevronRight size={18} />
               </Link>
               <Link to="/login" className="flex items-center gap-2 px-6 py-3 bg-white/10 border border-white/30 text-white font-medium rounded-xl hover:bg-white/20 transition-colors">
@@ -46,21 +46,21 @@ export default function GuestLandingPage() {
             </div>
             <p className="text-xs text-blue-200 mt-5">
               Student, faculty or employee?{' '}
-              <Link to="/register" className="text-[#BFDBFE] font-medium hover:underline">Register with your institutional ID →</Link>
+              <Link to="/register" className="text-[#96D1F2] font-medium hover:underline">Register with your institutional ID →</Link>
             </p>
           </div>
         </div>
       </CampusPhoto>
 
-      <section className="px-4 sm:px-6 py-8 bg-[#F5F7FB]">
+      <section className="px-4 sm:px-6 py-8 bg-[#F4F7FB]">
         <div className="max-w-4xl mx-auto flex items-start gap-3 text-sm text-slate-600">
-          <Shield size={22} className="shrink-0 text-[#132A4A]" />
+          <Shield size={22} className="shrink-0 text-[#080677]" />
           <p>Wait for approval before visiting. Parking is subject to availability; guest passes do not include RFID access or reserved spaces.</p>
         </div>
       </section>
 
       {/* How it works */}
-      <section className="py-16 bg-[#132A4A] text-white">
+      <section className="py-16 bg-[#080677] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="text-3xl font-bold mb-10">How Guest Access Works</h2>
           <div className="grid sm:grid-cols-3 gap-8">
@@ -72,19 +72,19 @@ export default function GuestLandingPage() {
               </div>
             ))}
           </div>
-          <Link to="/register/guest" className="mt-10 inline-flex items-center gap-2 px-6 py-3 bg-[#BFDBFE] hover:bg-[#b4def6] text-[#132A4A] font-bold rounded-lg transition-colors">
+          <Link to="/register/guest" className="mt-10 inline-flex items-center gap-2 px-6 py-3 bg-[#96D1F2] hover:bg-[#b4def6] text-[#080677] font-bold rounded-lg transition-colors">
             <UserPlus size={20} /> Get Started — Register as Guest
           </Link>
         </div>
       </section>
 
       {/* Footer — same as home page */}
-      <footer className="bg-[#132A4A] text-blue-100 py-10 border-t border-white/10">
+      <footer className="bg-[#080677] text-blue-100 py-10 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid md:grid-cols-3 gap-10 mb-8">
             <div className="space-y-3">
               <DyciLogo onDark className="h-12" />
-              <p className="text-sm leading-relaxed text-[#BFDBFE]">Parking Access and Space Management System (PASS)</p>
+              <p className="text-sm leading-relaxed text-[#96D1F2]">Parking Access and Space Management System (PASS)</p>
             </div>
             <div>
               <h4 className="font-semibold text-white mb-3">Quick Links</h4>

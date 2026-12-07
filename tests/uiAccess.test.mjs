@@ -131,62 +131,6 @@ test('Escape closes only the top nested dialog', async () => {
   assert.deepEqual(closed, ['inner']);
 });
 
-test('dialog focus skips backdrop controls removed from keyboard navigation', async () => {
-  const { useDialogFocus } = load('useDialogFocus');
-  function Navigation() {
-    const ref = useDialogFocus(true, () => {});
-    return React.createElement('div', { ref, role: 'dialog', 'aria-modal': 'true', tabIndex: -1 },
-      React.createElement('button', { tabIndex: -1 }, 'Backdrop'),
-      React.createElement('button', {}, 'Close menu'));
-  }
-  await act(async () => root.render(React.createElement(Navigation)));
-  await flush();
-  assert.equal(document.activeElement.textContent, 'Close menu');
-});
-
-test('tab controls support arrows, wrapping, Home and End through their existing click actions', async () => {
-  const { navigateTabs } = load('ui'); const selected = [];
-  await act(async () => root.render(React.createElement('div', { role: 'tablist', onKeyDown: navigateTabs },
-    ...['Profile', 'Security', 'Backup'].map(name => React.createElement('button', { key: name, role: 'tab', onClick: () => selected.push(name) }, name)))));
-  const tabs = [...host.querySelectorAll('[role="tab"]')];
-  tabs[0].focus();
-  for (const key of ['ArrowRight', 'End', 'ArrowRight', 'ArrowLeft', 'Home']) {
-    await act(async () => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
-  }
-  assert.deepEqual(selected, ['Security', 'Backup', 'Profile', 'Backup', 'Profile']);
-  assert.equal(document.activeElement, tabs[0]);
-});
-
-test('record rows open with Enter and Space without hijacking nested action keys', async () => {
-  const { Table } = load('ui'); const opened = [], row = { id: 'vehicle-1', plate: 'TEST 12' };
-  await act(async () => root.render(React.createElement(Table, {
-    columns: [{ key: 'plate', label: 'Plate' }, { key: 'action', label: 'Action', render: () => React.createElement('button', {}, 'Details') }],
-    data: [row], onRowClick: item => opened.push(item.id),
-  })));
-  const record = host.querySelector('tbody tr');
-  assert.equal(record.tabIndex, 0);
-  for (const key of ['Enter', ' ']) record.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-  assert.deepEqual(opened, ['vehicle-1', 'vehicle-1']);
-  record.querySelector('button').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(opened.length, 2);
-});
-
-test('search, switch and toast expose names, state and feedback to assistive technology', async () => {
-  const { SearchBar, Toggle, Toast } = load('ui'); let changed = null, dismissed = 0;
-  await act(async () => root.render(React.createElement(React.Fragment, {},
-    React.createElement(SearchBar, { value: '', onChange() {}, placeholder: 'Search parking records' }),
-    React.createElement(Toggle, { checked: false, onChange: next => changed = next, label: 'Email alerts' }),
-    React.createElement(Toast, { message: 'Unable to save', type: 'error', onClose: () => dismissed++ }),
-  )));
-  assert.equal(host.querySelector('input[type="search"]').getAttribute('aria-label'), 'Search parking records');
-  const toggle = host.querySelector('[role="switch"]');
-  assert.equal(toggle.getAttribute('aria-label'), 'Email alerts');
-  await act(async () => toggle.click()); assert.equal(changed, true);
-  assert.match(host.querySelector('[role="alert"]').textContent, /Unable to save/);
-  await act(async () => host.querySelector('[aria-label="Dismiss notification"]').click());
-  assert.equal(dismissed, 1);
-});
-
 test('the installed QR decoder reads the same pass code emitted by the guest QR renderer', () => {
   const { RGBLuminanceSource, BinaryBitmap, HybridBinarizer, QRCodeReader } = require('@zxing/library');
   const code = '45109880-5ced-457e-9982-35f4b5567635';

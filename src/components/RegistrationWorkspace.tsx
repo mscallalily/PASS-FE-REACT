@@ -227,7 +227,7 @@ function Correction({
       <button
         disabled={busy || !file}
         onClick={() => void submit()}
-        data-variant="primary" className="pass-button rounded-lg bg-blue-800 p-3 text-white disabled:opacity-50"
+        className="rounded-lg bg-blue-800 p-3 text-white disabled:opacity-50"
       >
         Submit this section only
       </button>
@@ -642,7 +642,7 @@ export default function RegistrationWorkspace() {
                   )
                 }
                 onClick={() => void decide("approve")}
-                data-variant="primary" className="pass-button rounded-lg bg-blue-800 p-3 text-white disabled:opacity-50"
+                className="rounded-lg bg-blue-800 p-3 text-white disabled:opacity-50"
               >
                 Approve complete application
               </button>

@@ -42,7 +42,7 @@ export default function AuditPriorityAlerts({ refreshKey }: { refreshKey: number
   const list = reviewed ? handled : pending;
   const last = Math.max(1, Math.ceil(list.length / PAGE)), current = Math.min(page, last);
   const rows = list.slice((current - 1) * PAGE, current * PAGE);
-  const tab = (value: boolean, text: string, count: number) => <button type="button" aria-pressed={reviewed === value} onClick={() => { setReviewed(value); setPage(1); }} className={'min-h-11 rounded-lg px-3 text-sm ' + (reviewed === value ? 'bg-blue-50 font-semibold text-[#132A4A]' : 'text-slate-500 hover:bg-slate-50')}>{text} ({count})</button>;
+  const tab = (value: boolean, text: string, count: number) => <button type="button" aria-pressed={reviewed === value} onClick={() => { setReviewed(value); setPage(1); }} className={'min-h-11 rounded-lg px-3 text-sm ' + (reviewed === value ? 'bg-blue-50 font-semibold text-[#080677]' : 'text-slate-500 hover:bg-slate-50')}>{text} ({count})</button>;
   // Parking and record-change alerts link to the same records in Reports and Analytics, on the day they occurred.
   const related = (a: Alert) => {
     const category = { record_history: 'history', parking_transactions: 'transactions' }[a.source];
@@ -51,7 +51,7 @@ export default function AuditPriorityAlerts({ refreshKey }: { refreshKey: number
   };
   return <Card className="p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3"><div className="rounded-xl bg-slate-100 p-2 text-[#132A4A]"><ShieldCheck size={20} /></div><h2 className="font-semibold text-slate-900">Priority review</h2></div>
+      <div className="flex items-center gap-3"><div className="rounded-xl bg-slate-100 p-2 text-[#080677]"><ShieldCheck size={20} /></div><h2 className="font-semibold text-slate-900">Priority review</h2></div>
       <Button size="sm" variant="ghost" disabled={loading} onClick={() => setRevision(n => n + 1)}>Refresh</Button>
     </div>
     {loading && !result && <p role="status" className="mt-4 text-sm text-slate-500">Loading…</p>}
@@ -62,7 +62,7 @@ export default function AuditPriorityAlerts({ refreshKey }: { refreshKey: number
         { key: 'user', label: 'User', render: (a: Alert) => <span className="text-slate-700">{a.user ?? '—'}</span> },
         { key: 'date', label: 'Date', render: (a: Alert) => <span className="whitespace-nowrap text-xs text-slate-600">{formatCampusDateTime(a.occurred_at)}</span> },
         { key: 'status', label: 'Status', render: (a: Alert) => <Badge variant={a.review ? 'default' : 'warning'}>{a.review ? 'Reviewed' : 'Needs review'}</Badge> },
-        { key: 'action', label: 'Action', render: (a: Alert) => <button type="button" aria-label={'View ' + a.title} onClick={() => open(a)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[#132A4A] hover:bg-blue-50">View</button> },
+        { key: 'action', label: 'Action', render: (a: Alert) => <button type="button" aria-label={'View ' + a.title} onClick={() => open(a)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-[#080677] hover:bg-blue-50">View</button> },
       ]} /></div>}
       {list.length > PAGE && <div className="mt-3 flex items-center justify-between gap-3 text-sm text-slate-500"><span>Page {current} of {last}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={current >= last} onClick={() => setPage(current + 1)}>Next</Button></div></div>}
     </>}
@@ -73,7 +73,7 @@ export default function AuditPriorityAlerts({ refreshKey }: { refreshKey: number
           {[['User', selected.user ?? '—'], ['Date', formatCampusDateTime(selected.occurred_at)], ['Occurrences', String(selected.count)], ['Reference', readable(selected.source) + ' #' + selected.record_id]].map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="mt-1 break-words text-slate-700">{v}</dd></div>)}
         </dl>
         <p className="text-sm leading-relaxed text-slate-600">{selected.detail}</p>
-        {related(selected) && <Link className="inline-flex text-sm font-medium text-[#132A4A] underline" to={related(selected)!}>Open related records</Link>}
+        {related(selected) && <Link className="inline-flex text-sm font-medium text-[#080677] underline" to={related(selected)!}>Open related records</Link>}
         {selected.review && <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
           <p>Reviewed by {selected.review.reviewer ?? 'an administrator'} · {formatCampusDateTime(selected.review.reviewed_at)}</p>
           {selected.review.notes.length > 0 && <ul className="mt-2 space-y-1">{selected.review.notes.map((n, i) => <li key={i}><span className="text-slate-800">{n.note}</span> <span className="text-xs text-slate-500">— {n.by ?? 'Administrator'}, {formatCampusDateTime(n.at)}</span></li>)}</ul>}

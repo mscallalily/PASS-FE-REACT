@@ -473,7 +473,7 @@ function Gate({ g, onGate, online }: { g: MapGeometry; onGate: (e: ThreeEvent<Mo
       {/* Guard house beside the north lane */}
       <Box size={[9, 9, 7.5]} at={[0, 4.5 - PAVE, -22]} color="#F1F5F9" />
       <Box size={[9.2, 2.4, 7.7]} at={[0, 6, -22]} color="#1E3A8A" extra={{ metalness: 0.5, roughness: 0.2 }} />
-      <Box size={[11, 1.2, 9.5]} at={[0, 9.6 - PAVE, -22]} color="#132A4A" />
+      <Box size={[11, 1.2, 9.5]} at={[0, 9.6 - PAVE, -22]} color="#080677" />
       {/* Shared controlled lane: readers and one boom stand outside the clear road. */}
       <Box size={[1.4, 4.2, 1.4]} at={[6, 2.9, -14]} color="#1E3A8A" />
       <Box size={[1.5, 1.2, 1.5]} at={[6, 4.6, -14]} color="#2563EB" cast={false} />
@@ -652,7 +652,7 @@ function Signs({ g, areas, trays }: { g: MapGeometry; areas: { area_code: string
           </group>
         );
       })}
-      <Billboard tex={badge([g.gate.label, 'Shared gate · RFID / Visitor QR'], '#132A4A', { size: 30 })} at={[g.gate.at[0] + 14, 36, g.gate.at[1] - 12]} h={17} />
+      <Billboard tex={badge([g.gate.label, 'Shared gate · RFID / Visitor QR'], '#080677', { size: 30 })} at={[g.gate.at[0] + 14, 36, g.gate.at[1] - 12]} h={17} />
       {g.lanes.filter(l => l.kind === 'to_area' && l.label && l.label_at).map((l, i) => (
         <Billboard key={i} tex={badge([l.label!], '#2563EB', { size: 26 })} at={[l.label_at![0], 6, l.label_at![1]]} h={6} />
       ))}
