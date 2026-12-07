@@ -145,7 +145,7 @@ export default function Violations() {
   return (
     <div className="animate-fadein">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-      <PageHeader backToDashboard title="Parking Violations" subtitle="Manage parking incidents and violation records"
+      <PageHeader backToDashboard title="Parking Violations"
         action={<Button onClick={() => { setShowRecord(true); setFormErrors({}); }}><Plus size={16} /> Record Violation</Button>}
       />
 

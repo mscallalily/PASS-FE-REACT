@@ -25,7 +25,7 @@ function normalize(input: Record<string, unknown>): GeneralSettings {
   return value;
 }
 
-export default function SystemSettings() {
+export default function SystemSettings({ embedded = false }: { embedded?: boolean } = {}) {
   const [form, setForm] = useState<GeneralSettings | null>(null);
   const [saved, setSaved] = useState<GeneralSettings | null>(null);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false);
@@ -70,7 +70,7 @@ export default function SystemSettings() {
     } finally { lock.current = false; if (mounted.current) setSaving(false); }
   }
   return <div className="max-w-2xl space-y-5 animate-fadein">
-    <PageHeader title="System Settings" subtitle="Manage saved system and institutional contact information" />
+    {!embedded && <PageHeader title="System Settings" subtitle="Manage saved system and institutional contact information" />}
     {loading && <p role="status" className="text-sm text-slate-500">Loading system information…</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 break-words">{error}{!form && <Button className="mt-3" variant="outline" onClick={() => setRevision(value => value + 1)}>Try again</Button>}</div>}
     {message && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>}

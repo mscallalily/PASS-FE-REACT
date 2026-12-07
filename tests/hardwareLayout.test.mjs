@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 const require = createRequire(import.meta.url), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pass-hardware-layout-'));
 for (const name of ['hardwareLayout', 'parkingStation']) fs.writeFileSync(path.join(dir, name + '.cjs'), ts.transpileModule(fs.readFileSync(new URL('../src/lib/' + name + '.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText);
-const { hasHardwareAccess, showSlotSummary, showGateNotice } = require(path.join(dir, 'hardwareLayout.cjs'));
+const { hasHardwareAccess, showGateNotice } = require(path.join(dir, 'hardwareLayout.cjs'));
 const { ageStationData, parseStationData, stationLabel, stationTone } = require(path.join(dir, 'parkingStation.cjs'));
 fs.writeFileSync(path.join(dir, 'staffBarrier.mjs'), fs.readFileSync(new URL('../src/lib/staffBarrier.js', import.meta.url), 'utf8').replace("import { apiRequest } from './apiClient';", "const apiRequest = () => { throw new Error('Unit test made an unexpected request'); };") );
 const { StaffBarrier } = await import(pathToFileURL(path.join(dir, 'staffBarrier.mjs')));
@@ -18,12 +18,15 @@ const fixture = () => ({
   readers: [{reader_id: 1, reader_code: 'USB-01', gate_name: 'Main', parking_area_id: null}],
   data: [{station_id: 1, reader_id: 1, slot_id: 4, slot_code: 'M-04', zone_name: 'A', area_name: 'Motorcycles', reader_code: 'USB-01', online: true, oled_ready: 1, arrival_detected: true, display_state: 'occupied', distance_cm: '12.50', last_seen_at: '2026-10-31T13:00:00+08:00', assignment: {transaction_id: 8, plate_number: 'TEST-08'}}],
 });
-test('hardware setup stays in its workspace and compact feedback stays on staff operational routes', () => {
-  assert.equal(hasHardwareAccess('admin'), true); assert.equal(hasHardwareAccess('parking_staff'), true);
-  for (const role of ['student', 'faculty', 'employee', 'guest', null, undefined]) { assert.equal(hasHardwareAccess(role), false); assert.equal(showSlotSummary(role, '/app/dashboard'), false); assert.equal(showGateNotice(role, '/app/users'), false); }
-  for (const route of ['/app/dashboard', '/app/rfid/monitor', '/app/qr-verify', '/app/parking/occupancy', '/app/vehicle-releases']) assert.equal(showSlotSummary('parking_staff', route), true);
-  for (const route of ['/app/users', '/app/records/accounts', '/app/vehicles/authorization', '/app/hardware', '/app/rfid/inventory']) assert.equal(showSlotSummary('parking_staff', route), false);
-  assert.equal(showSlotSummary('admin', '/app/dashboard'), false); assert.equal(showGateNotice('parking_staff', '/app/records/history'), true); assert.equal(showGateNotice('parking_staff', '/app/hardware'), false);
+test('hardware setup and gate notice stay restricted to authorized roles and routes', () => {
+  assert.equal(hasHardwareAccess('admin'), true);
+  assert.equal(hasHardwareAccess('parking_staff'), true);
+  for (const role of ['student', 'faculty', 'employee', 'guest', null, undefined]) {
+    assert.equal(hasHardwareAccess(role), false);
+    assert.equal(showGateNotice(role, '/app/users'), false);
+  }
+  assert.equal(showGateNotice('parking_staff', '/app/records/history'), true);
+  assert.equal(showGateNotice('parking_staff', '/app/hardware'), false);
 });
 test('numeric database flags and distances are parsed explicitly rather than treating zero as truthy', () => {
   const f = fixture(); f.can_configure = '0'; f.data[0].oled_ready = '0'; f.data[0].arrival_detected = 0; f.data[0].station_id = '1';

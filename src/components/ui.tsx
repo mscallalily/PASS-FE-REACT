@@ -136,8 +136,10 @@ export function Toast({ message, type = 'success', onClose }: { message: string;
 }
 
 // Stat Card
-export function StatCard({ label, value, icon, color = 'blue', sub, to }: {
+export function StatCard({ label, value, icon, color = 'blue', sub, to, onClick }: {
   label: string; value: string | number; icon: ReactNode; color?: string; sub?: string; to?: string;
+  /** Opens details in place (for example a modal) instead of navigating. */
+  onClick?: () => void;
 }) {
   const colors: Record<string, string> = {
     blue: 'bg-blue-50 text-blue-600',
@@ -158,9 +160,10 @@ export function StatCard({ label, value, icon, color = 'blue', sub, to }: {
         </div>
         <div className={`shrink-0 p-2 sm:p-3 rounded-xl ${colors[color] ?? colors.blue}`}>{icon}</div>
       </div>
-      {to && <span className="pass-stat-detail">View details <ArrowLeft size={12} className="rotate-180" aria-hidden="true"/></span>}
+      {(to || onClick) && <span className="pass-stat-detail">View details <ArrowLeft size={12} className="rotate-180" aria-hidden="true"/></span>}
     </Card>
   );
+  if (onClick) return <button type="button" onClick={onClick} aria-label={`View ${label}`} className="pass-stat-link block w-full text-left">{content}</button>;
   return to ? <Link to={to} aria-label={`View ${label}`} className="pass-stat-link">{content}</Link> : content;
 }
 

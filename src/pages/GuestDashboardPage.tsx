@@ -1,11 +1,11 @@
-import { appendVisitorPhotos } from '../lib/visitorPhotos';
+import FileUpload, { IMAGE_ACCEPT } from '../components/FileUpload';
 import '../styles/guest-portal.css';
 import ParkingAvailabilityMap from '../components/ParkingAvailabilityMap';
 import VisitorDocuments from '../components/VisitorDocuments';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { DyciLogo } from '../components/Brand';
-import { Shield, CarFront, ClipboardList, Info, CheckCircle2, Clock3, AlertCircle, QrCode, Bell, User, History, Plus, X, Maximize2, ArrowRight, UploadCloud, MapPin } from 'lucide-react';
+import { Shield, CarFront, ClipboardList, Info, CheckCircle2, Clock3, AlertCircle, QrCode, Bell, User, History, Plus, X, Maximize2, ArrowRight, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import { Modal, Button, Card as SharedCard, PageHeader, StatCard } from '../components/ui';
@@ -37,10 +37,10 @@ interface Pass {
   revoke_reason: string | null;
 }
 
-interface VisitorDriver { name: string; is_requester: boolean; license_reference: string | null; license_expiry: string | null; passenger_count: number; identity_verified: boolean }
+interface VisitorDriver { name: string; is_requester: boolean; license_reference: string | null; license_expiry: string | null; passenger_count: number; total_occupants?: number | null; identity_verified: boolean }
 
 interface GuestRequest {
-  documents?: { license_available: boolean; vehicle_available: boolean; reviewed_at: string | null };
+  documents?: { license_available: boolean; vehicle_available: boolean; registration_available?: boolean; reviewed_at: string | null };
   driver?: VisitorDriver | null;
   request_id: number;
   request_status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
@@ -233,10 +233,9 @@ export default function GuestDashboardPage() {
   return (
     <Layout navigation={navigation} profileTo="/guest-dashboard/profile" notificationsTo="/guest-dashboard/notifications">
       <div className="guest-portal animate-fadein">
-        <PageHeader title={section === 'overview' ? 'Guest Dashboard' : SECTIONS.find(item => item.id === section)?.label ?? 'Guest Dashboard'} subtitle={section === 'overview' ? `Welcome, ${name}. Manage your visitor requests and parking passes.` : 'Plan your campus visit and follow your approval status.'} action={section === 'overview' ? <Button onClick={() => setSection(vehicles.length ? 'request' : 'vehicles')}><Plus size={16}/>{vehicles.length ? 'New Request' : 'Register Vehicle'}</Button> : undefined}/>
-        {section === 'overview' && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <PageHeader title={section === 'overview' ? 'Guest Dashboard' : SECTIONS.find(item => item.id === section)?.label ?? 'Guest Dashboard'} action={section === 'overview' ? <Button onClick={() => setSection('request')}><Plus size={16}/>New Visit Request</Button> : undefined}/>
+        {section === 'overview' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
           <StatCard label="My Vehicles" value={vehicles.length} icon={<CarFront size={20}/>} color="blue"/>
-          <StatCard label="Pending Requests" value={requests?.filter(request => request.request_status === 'pending' && !request.window_ended).length ?? 0} icon={<Clock3 size={20}/>} color="amber"/>
           <StatCard label="QR Passes" value={usablePasses.length} icon={<QrCode size={20}/>} color="green" sub="Upcoming and active"/>
         </div>}
         {flash && <div role="status" className={`mb-5 rounded-xl border p-4 text-sm ${flash.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-700'}`}>{flash.message}</div>}
@@ -252,8 +251,7 @@ export default function GuestDashboardPage() {
             )}
             {requests === null ? <Card><p className="text-sm text-slate-400">Loading your requests…</p></Card> : !latest ? (
               <div className="rounded-2xl border border-blue-200 bg-white p-4 sm:p-5 flex gap-3"><Info size={21} className="text-blue-700 shrink-0 mt-0.5" />
-                <div><h2 className="font-semibold text-[#080677]">Approval is required</h2><p className="text-sm text-slate-600 mt-1">Your account alone does not authorize parking access. {vehicles.length ? 'Submit a visitor parking request to get started.' : 'Register your vehicle first, then submit a visitor parking request.'}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">{!vehicles.length && <Button size="sm" onClick={() => setSection('vehicles')}><Plus size={14} /> Register vehicle</Button>}<Button size="sm" variant={vehicles.length ? 'primary' : 'outline'} onClick={() => setSection('request')}>New request</Button></div>
+                <div><h2 className="font-semibold text-[#080677]">Approval is required</h2><p className="text-sm text-slate-600 mt-1">Submit a visit request to get started.</p>
                 </div>
               </div>
             ) : (
@@ -267,11 +265,11 @@ export default function GuestDashboardPage() {
                     <p className="text-sm text-slate-600 mt-1">Status: <span className={`font-semibold ${(latest.display_status ?? latest.request_status) === 'approved' ? 'text-green-700' : (latest.display_status ?? latest.request_status) === 'pending' ? 'text-amber-700' : 'text-red-700'}`}>{REQUEST_LABEL[latest.display_status ?? (latest.window_ended && ['pending', 'approved'].includes(latest.request_status) ? 'expired' : latest.request_status)]}</span></p>
                   </div>
                 </div>
-                {latest.documents && <button type="button" className="guest-text-button mb-4" onClick={() => setDocumentRequest(latest.request_id)}>View submitted photos<ArrowRight size={18}/></button>}
-                {(latest.display_status ?? latest.request_status) === 'pending' && <p className="text-sm text-slate-600 mb-5">An Administrator will review your request. No QR pass is issued until it is approved; you will be notified here.</p>}
+                {latest.documents && <button type="button" className="guest-text-button mb-4" onClick={() => setDocumentRequest(latest.request_id)}>View submitted documents<ArrowRight size={18}/></button>}
+                {(latest.display_status ?? latest.request_status) === 'pending' && <p className="text-sm text-slate-600 mb-5">You will be notified when your request is reviewed.</p>}
                 {latest.request_status === 'rejected' && latest.review_remarks && <p className="text-sm text-red-700 mb-5">Reason: {latest.review_remarks}</p>}
                 <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-xl bg-slate-50 p-4"><p className="text-slate-500">Declared driver / passengers</p><p className="font-medium mt-1">{latest.driver ? `${latest.driver.name} · ${latest.driver.passenger_count} passenger(s)` : 'Not provided on this older request'}</p>{latest.driver && <p className="text-xs mt-2">License {latest.driver.license_reference} · Expires {latest.driver.license_expiry}. Physical license check required at gate.</p>}</div>
+                  <div className="rounded-xl bg-slate-50 p-4"><p className="text-slate-500">Declared driver / passengers</p><p className="font-medium mt-1">{latest.driver ? `${latest.driver.name} · ${latest.driver.total_occupants ?? latest.driver.passenger_count + 1} occupant(s)` : 'Not provided on this older request'}</p>{latest.driver && <p className="text-xs mt-2">License {latest.driver.license_reference} · Expires {latest.driver.license_expiry}. Physical license check required at gate.</p>}</div>
                   <div className="rounded-xl bg-slate-50 p-4"><p className="text-slate-500">Purpose</p><p className="font-medium text-slate-800 mt-1">{latest.purpose}</p></div>
                   <div className="rounded-xl bg-slate-50 p-4"><p className="text-slate-500">Vehicle</p><p className="font-medium text-slate-800 mt-1">{latest.vehicle_type} · {latest.plate_number}</p></div>
                   <div className="rounded-xl bg-slate-50 p-4 sm:col-span-2"><p className="text-slate-500">Visit schedule (Manila time)</p><p className="font-medium text-slate-800 mt-1">{formatCampusDateTime(latest.valid_from)} – {formatCampusDateTime(latest.valid_until)}</p></div>
@@ -295,7 +293,7 @@ export default function GuestDashboardPage() {
         )}
 
         {section === 'parking' && <ParkingAvailabilityMap />}
-        {section === 'request' && <RequestForm vehicles={vehicles} onAddVehicle={() => setSection('vehicles')} onSubmitted={message => { notify(message); load(); setSection('overview'); }} />}
+        {section === 'request' && <RequestForm onSubmitted={message => { notify(message); load(); setSection('overview'); }} />}
         {section === 'vehicles' && <Vehicles vehicles={vehicles} types={types} onAdded={message => { notify(message); load(); }} />}
 
         {section === 'passes' && (
@@ -327,7 +325,7 @@ export default function GuestDashboardPage() {
 
         {section === 'notifications' && <Notifications notices={notices} onChanged={load} />}
         {section === 'profile' && profile && <ProfileForm profile={profile} onSaved={async message => { await Promise.all([load(), refreshUser()]); notify(message); }} />}
-      <Modal open={documentRequest !== null} onClose={() => setDocumentRequest(null)} title="Your submitted photos" size="lg">{documentRequest !== null && <VisitorDocuments requestId={documentRequest}/>}</Modal>
+      <Modal open={documentRequest !== null} onClose={() => setDocumentRequest(null)} title="Your submitted documents" size="lg">{documentRequest !== null && <VisitorDocuments requestId={documentRequest} registration={requests?.find(row => row.request_id === documentRequest)?.documents?.registration_available}/>}</Modal>
 
       {openPass && <FullScreenPass pass={openPass} name={name} onClose={() => setOpenPass(null)} />}
 
@@ -338,123 +336,164 @@ export default function GuestDashboardPage() {
 
 // ----------------------------------------------------------------- request form
 
-function RequestForm({ vehicles, onAddVehicle, onSubmitted }: { vehicles: Vehicle[]; onAddVehicle: () => void; onSubmitted: (message: string) => void }) {
-  const { user } = useAuth();
-  const empty = { vehicle_id: '', visit_date: '', arrival_time: '', departure_time: '', purpose: '', visiting: '', driver_is_requester: 'true', driver_name: '', driver_license_number: '', driver_license_expiry: '', passenger_count: '0' };
-  const [form, setForm] = useState(empty);
-  const [step, setStep] = useState(0);
-  const [licensePhoto, setLicensePhoto] = useState<File | null>(null);
-  const [vehiclePhoto, setVehiclePhoto] = useState<File | null>(null);
+type UploadKind = 'license' | 'or' | 'cr';
+type DriverRead = { name: string; license_reference: string; expiry_date: string };
+type UploadState = { file: File; token?: string; fields?: DriverRead; error?: string };
+type VehicleRead = { ready: boolean; problems: string[]; fields: {
+  plate_number: string; make: string | null; model: string | null; vehicle_type: string;
+  year_model: number | null; registration_valid_until: string;
+} };
+
+function RequestForm({ onSubmitted }: { onSubmitted: (message: string) => void }) {
+  const [form, setForm] = useState({ visit_date: campusToday(), arrival_time: '', departure_time: '', purpose: '', visiting: '', passenger_count: '0' });
+  const [self, setSelf] = useState(true);
+  const [uploads, setUploads] = useState<Partial<Record<UploadKind, UploadState>>>({});
+  const [vehicle, setVehicle] = useState<VehicleRead | null>(null);
+  const [vehicleError, setVehicleError] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const formTop = React.useRef<HTMLDivElement>(null);
-  const set = (key: keyof typeof empty) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setForm(previous => ({ ...previous, [key]: event.target.value }));
-    setErrors(previous => ({ ...previous, [key]: '' }));
-  };
-  useEffect(() => { if (!form.vehicle_id && vehicles.length === 1) setForm(previous => ({ ...previous, vehicle_id: String(vehicles[0].vehicle_id) })); }, [vehicles, form.vehicle_id]);
-  const groups = [['vehicle_id', 'visit_date', 'arrival_time', 'departure_time', 'purpose', 'visiting'], ['driver_name', 'driver_license_number', 'driver_license_expiry', 'passenger_count'], ['driver_license_photo', 'vehicle_photo']];
-  const validate = () => {
-    const next: Record<string, string> = {};
-    if (!form.vehicle_id) next.vehicle_id = 'Choose your vehicle.';
-    if (!form.visit_date || form.visit_date < campusToday(1)) next.visit_date = 'Choose tomorrow or a later date.';
-    if (!form.arrival_time) next.arrival_time = 'Choose an arrival time.';
-    if (!form.departure_time || (form.arrival_time && form.departure_time <= form.arrival_time)) next.departure_time = 'Choose a departure time after arrival.';
-    if (!form.visiting.trim()) next.visiting = 'Enter the person or office to visit.';
-    if (!form.purpose.trim()) next.purpose = 'Tell us the purpose of your visit.';
-    if (form.driver_is_requester === 'false' && !/^\S+(\s+\S+)+$/.test(form.driver_name.trim())) next.driver_name = 'Enter the actual driver’s first and last name.';
-    if (!/^[A-Za-z0-9 -]{6,30}$/.test(form.driver_license_number.trim())) next.driver_license_number = 'Enter the actual driver’s license number.';
-    if (!form.driver_license_expiry || form.driver_license_expiry < form.visit_date) next.driver_license_expiry = 'The license must be valid on the visit date.';
-    if (!/^\d+$/.test(form.passenger_count) || Number(form.passenger_count) > 99) next.passenger_count = 'Enter 0–99 passengers, excluding the driver.';
-    if (!licensePhoto) next.driver_license_photo = 'Upload the actual driver’s license photo.';
-    if (!vehiclePhoto) next.vehicle_photo = 'Upload a vehicle photo with the plate visible.';
-    return next;
-  };
-  const changeStep = (next: number) => { setStep(next); setError(''); formTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const advance = () => {
-    const next = validate();
-    const current = Object.fromEntries(Object.entries(next).filter(([key]) => groups[step].includes(key)));
-    setErrors(current);
-    if (!Object.keys(current).length) changeStep(step + 1);
-  };
-  const submit = async (event: React.FormEvent) => {
+  const submitLock = useRef(false);
+  const reads = useRef<Partial<Record<UploadKind, AbortController>>>({});
+  const orToken = uploads.or?.token;
+  const crToken = uploads.cr?.token;
+  const maxPassengers = self ? 99 : 98;
+  const passengerCount = /^\d+$/.test(form.passenger_count) && Number(form.passenger_count) <= maxPassengers ? Number(form.passenger_count) : null;
+  const license = uploads.license?.fields;
+  const validForVisit = !form.visit_date || (!!license && license.expiry_date >= form.visit_date && !!vehicle && vehicle.fields.registration_valid_until >= form.visit_date);
+
+  useEffect(() => {
+    const activeReads = reads.current;
+    return () => Object.values(activeReads).forEach(read => read.abort());
+  }, []);
+
+  useEffect(() => {
+    if (!orToken || !crToken) return;
+    const controller = new AbortController();
+    apiRequest<VehicleRead>('/api/guest/request-documents/vehicle', {
+      method: 'POST', body: { or_token: orToken, cr_token: crToken }, signal: controller.signal,
+    }).then(result => { if (!controller.signal.aborted) setVehicle(result); }).catch(error => {
+      if (!controller.signal.aborted) setVehicleError(error.message);
+    });
+    return () => controller.abort();
+  }, [orToken, crToken]);
+
+  function upload(kind: UploadKind, file: File | null) {
+    reads.current[kind]?.abort();
+    setErrors(previous => ({ ...previous, [kind]: '', vehicle_documents: '', submit: '' }));
+    if (kind !== 'license') { setVehicle(null); setVehicleError(''); }
+    setUploads(previous => ({ ...previous, [kind]: file ? { file } : undefined }));
+    if (!file) return;
+    const controller = new AbortController();
+    reads.current[kind] = controller;
+    const body = new FormData();
+    body.append('file', file);
+    if (kind === 'license') body.append('driver_is_requester', self ? '1' : '0');
+    apiRequest<{ token: string; fields?: DriverRead }>('/api/guest/request-documents/' + kind, { method: 'POST', body, signal: controller.signal })
+      .then(result => {
+        if (!controller.signal.aborted) setUploads(previous => ({ ...previous, [kind]: { file, ...result } }));
+      }).catch(error => {
+        if (!controller.signal.aborted) setUploads(previous => ({ ...previous, [kind]: { file, error: error.message } }));
+      });
+  }
+
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy) return;
-    if (step < 2) { advance(); return; }
-    const next = validate(); setErrors(next); setError('');
-    if (Object.keys(next).length) { changeStep(groups.findIndex(group => group.some(key => next[key]))); return; }
+    if (submitLock.current || passengerCount === null || !vehicle?.ready || !validForVisit
+      || !uploads.license?.token || !uploads.or?.token || !uploads.cr?.token) return;
+    submitLock.current = true;
     setBusy(true);
+    setErrors({});
     try {
       const body = new FormData();
-      Object.entries(form).forEach(([key, value]) => body.append(key, key === 'driver_is_requester' ? (value === 'true' ? '1' : '0') : value));
-      await appendVisitorPhotos(body, licensePhoto!, vehiclePhoto!);
-      const result = await apiRequest<{ message: string }>('/api/guest/requests', { method: 'POST', body });
-      setForm(empty); setLicensePhoto(null); setVehiclePhoto(null); setStep(0); onSubmitted(result.message);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setErrors(err.fieldErrors); setError(err.message);
-        const errorStep = groups.findIndex(group => group.some(key => err.fieldErrors[key]));
-        if (errorStep >= 0) setStep(errorStep);
-      } else setError(err instanceof Error ? err.message : 'Your request could not be submitted. Please try again.');
-    } finally { setBusy(false); }
-  };
-  const field = (key: keyof typeof empty, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <label className="guest-field"><span>{label}</span><input {...props} value={form[key]} onChange={set(key)} disabled={busy} aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `error-${key}` : undefined} className={inputClass(errors[key])} /><span id={`error-${key}`}><FieldError message={errors[key]} /></span></label>;
-  if (!vehicles.length) return <Card><div className="guest-empty"><CarFront size={38}/><h2>Add your vehicle first</h2><p>Register the vehicle you will bring, then plan your visit.</p><button type="button" className="guest-primary" onClick={onAddVehicle}><Plus size={18}/> Add a vehicle</button></div></Card>;
-  const chosenVehicle = vehicles.find(vehicle => String(vehicle.vehicle_id) === form.vehicle_id);
-  return <div ref={formTop} className="guest-request-layout">
-    <form onSubmit={submit} className="min-w-0" noValidate>
-      <Card>
-        <div className="guest-section-heading"><h2>Request a visit</h2></div>
-        <ol className="guest-stepper" aria-label="Request progress">{['Visit details', 'Driver', 'Photos & review'].map((title, index) => <li key={title} aria-current={step === index ? 'step' : undefined} className={index === step ? 'is-current' : index < step ? 'is-complete' : ''}><span>{index < step ? <CheckCircle2 size={17}/> : index + 1}</span><strong>{title}</strong></li>)}</ol>
-        {step === 0 && <fieldset disabled={busy} className="guest-fieldset"><legend>Your visit</legend>
-          <div className="guest-form-grid">
-            <label className="guest-field guest-span"><span>Vehicle *</span><select value={form.vehicle_id} onChange={set('vehicle_id')} className={inputClass(errors.vehicle_id)} aria-invalid={!!errors.vehicle_id}><option value="">Choose a vehicle</option>{vehicles.map(vehicle => <option key={vehicle.vehicle_id} value={vehicle.vehicle_id}>{vehicle.plate_number} · {vehicle.type_name}</option>)}</select><FieldError message={errors.vehicle_id}/></label>
-            {field('visit_date', 'Visit date *', { type: 'date', min: campusToday(1) })}
-            {field('visiting', 'Person / office to visit *', { placeholder: 'e.g. Registrar’s Office', maxLength: 90 })}
-            {field('arrival_time', 'Estimated arrival *', { type: 'time' })}
-            {field('departure_time', 'Estimated departure *', { type: 'time' })}
-            <label className="guest-field guest-span"><span>Purpose of visit *</span><textarea rows={3} maxLength={150} value={form.purpose} onChange={set('purpose')} className={inputClass(errors.purpose)} placeholder="Briefly describe your campus visit" aria-invalid={!!errors.purpose}/><FieldError message={errors.purpose}/></label>
-          </div><p className="guest-inline-note"><Clock3 size={16}/> Tomorrow onwards only. All times are Manila time.</p>
-        </fieldset>}
-        {step === 1 && <fieldset disabled={busy} className="guest-fieldset"><legend>Who will drive?</legend>
-          <div className="guest-driver-choice">{[{ value: 'true', label: 'I will drive', detail: user?.name || 'Use my guest profile', icon: <User size={22}/> }, { value: 'false', label: 'Another driver', detail: 'Provide their details', icon: <CarFront size={22}/> }].map(choice => <label key={choice.value} className={form.driver_is_requester === choice.value ? 'is-selected' : ''}><input type="radio" name="driver_is_requester" value={choice.value} checked={form.driver_is_requester === choice.value} onChange={set('driver_is_requester')}/>{choice.icon}<span><strong>{choice.label}</strong><small>{choice.detail}</small></span></label>)}</div>
-          <div className="guest-form-grid">
-            {form.driver_is_requester === 'false' && <div className="guest-span">{field('driver_name', 'Actual driver’s full name *', { maxLength: 200, placeholder: 'First name and last name' })}</div>}
-            {field('driver_license_number', 'Driver’s license number *', { maxLength: 30, placeholder: 'As shown on their license', autoComplete: 'off' })}
-            {field('driver_license_expiry', 'License expiry *', { type: 'date', min: form.visit_date || campusToday(1) })}
-            {field('passenger_count', 'Passengers, excluding driver *', { type: 'number', min: 0, max: 99, inputMode: 'numeric' })}
-          </div><p className="guest-inline-note"><Shield size={16}/> The driver must bring the same physical license on the visit.</p>
-        </fieldset>}
-        {step === 2 && <fieldset disabled={busy} className="guest-fieldset"><legend>Upload photos</legend>
-          
-          <div className="guest-form-grid"><PhotoUpload label="Driver’s license (front)" hint="Keep the name, number and expiry readable." file={licensePhoto} onChange={setLicensePhoto} error={errors.driver_license_photo} disabled={busy}/><PhotoUpload label="Vehicle with visible plate" hint="Include the whole vehicle and its plate." file={vehiclePhoto} onChange={setVehiclePhoto} error={errors.vehicle_photo} disabled={busy}/></div>
-          <div className="guest-review-summary"><h3>Review your visit</h3><dl><div><dt>Vehicle</dt><dd>{chosenVehicle?.plate_number} · {chosenVehicle?.type_name}</dd></div><div><dt>Date / time</dt><dd>{form.visit_date} · {form.arrival_time}–{form.departure_time}</dd></div><div><dt>Driver</dt><dd>{form.driver_is_requester === 'true' ? user?.name : form.driver_name}</dd></div><div><dt>Passengers</dt><dd>{form.passenger_count}, excluding driver</dd></div><div><dt>Destination</dt><dd>{form.visiting}</dd></div><div><dt>Purpose</dt><dd>{form.purpose}</dd></div></dl></div>
-          <p className="guest-inline-note"><Shield size={16}/> Only you and PASS staff can view these photos. Parking is subject to availability.</p>
-        </fieldset>}
-        {error && <p role="alert" className="guest-error">{error}</p>}
-        {Object.keys(errors).length > 0 && <p role="alert" className="guest-error">Please check the highlighted fields before continuing.</p>}
-        <div className="guest-form-actions"><span className="guest-muted">Step {step + 1} of 3</span><div>{step > 0 && <button type="button" className="guest-secondary" disabled={busy} onClick={() => changeStep(step - 1)}>Back</button>}<button type="submit" className="guest-primary" disabled={busy}>{busy ? 'Submitting…' : step < 2 ? 'Continue' : 'Submit request'}{!busy && <ArrowRight size={17}/>}</button></div></div>
-      </Card>
+      Object.entries(form).forEach(([key, value]) => body.append(key, value));
+      body.append('driver_is_requester', self ? '1' : '0');
+      for (const kind of ['license', 'or', 'cr'] as const) {
+        const document = uploads[kind]!;
+        body.append(kind, document.file);
+        body.append(kind + '_token', document.token!);
+      }
+      const response = await apiRequest<{ message: string }>('/api/guest/requests', { method: 'POST', body });
+      onSubmitted(response.message);
+    } catch (error) {
+      const keyed = error instanceof ApiError ? error.fieldErrors : undefined;
+      setErrors(keyed && Object.keys(keyed).length ? keyed
+        : { submit: error instanceof Error ? error.message : 'Unable to submit the visit request.' });
+    } finally {
+      submitLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  function field(key: keyof typeof form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) {
+    return <label className="guest-field"><span>{label}</span><input required {...props} value={form[key]} disabled={busy}
+      onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} aria-invalid={!!errors[key]} />
+      <FieldError message={errors[key]} /></label>;
+  }
+
+  function documentField(kind: UploadKind, label: string) {
+    const document = uploads[kind];
+    const error = document?.error || errors[kind];
+    const paired = kind === 'license' || vehicle?.ready;
+    return <div key={kind}>
+      <FileUpload key={kind === 'license' ? String(self) : kind} label={label} file={document?.file ?? null} error={error}
+        onChange={file => upload(kind, file)} onError={message => { upload(kind, null); setErrors(previous => ({ ...previous, [kind]: message })); }}
+        accept={IMAGE_ACCEPT} preview capture disabled={busy} />
+      <p className="mt-2 text-sm font-medium text-slate-700" role="status">{error ? 'Needs Correction' : !document ? 'Not Uploaded'
+        : !document.token ? 'Reading Document' : paired ? 'Validated' : vehicle && !vehicle.ready ? 'Needs Correction' : 'Read'}</p>
+    </div>;
+  }
+
+  return <Card>
+    <form onSubmit={submit} className="space-y-5">
+      <div className="guest-form-grid">
+        {field('purpose', 'Purpose of Visit', { maxLength: 150 })}
+        {field('visiting', 'Person or Office to Visit', { maxLength: 90 })}
+        {field('visit_date', 'Visit Date (Manila time)', { type: 'date', min: campusToday() })}
+        {field('arrival_time', 'Expected Arrival', { type: 'time' })}
+        {field('departure_time', 'Expected Departure', { type: 'time', 'aria-label': 'Expected Departure' })}
+      </div>
+      <fieldset disabled={busy} className="space-y-3">
+        <legend className="font-semibold text-slate-800">Who will drive the vehicle?</legend>
+        <div className="guest-driver-choice">
+          {[{ value: true, text: 'I will drive the vehicle' }, { value: false, text: 'Another person will drive' }].map(option =>
+            <label key={String(option.value)} className={self === option.value ? 'is-selected' : ''}>
+              <input type="radio" name="driver_is_requester" checked={self === option.value} onChange={() => {
+                upload('license', null); setSelf(option.value);
+              }} />
+              {option.value ? <User size={22}/> : <CarFront size={22}/>}<strong>{option.text}</strong>
+            </label>)}
+        </div>
+      </fieldset>
+      <div className="guest-form-grid">
+        {field('passenger_count', 'Additional Passengers / Companions', { type: 'number', min: 0, max: maxPassengers, step: 1, inputMode: 'numeric' })}
+        <div className="self-center text-sm text-slate-700">Total Occupants <strong className="ml-2">{passengerCount === null ? '\u2014' : passengerCount + (self ? 1 : 2)}</strong></div>
+      </div>
+      <div className="guest-form-grid">
+        {documentField('license', self ? "Your Driver's License" : "Assigned Driver's License")}
+        {documentField('or', 'Official Receipt (OR)')}
+        {documentField('cr', 'Certificate of Registration (CR)')}
+      </div>
+      {orToken && crToken && !vehicle && !vehicleError && <p role="status" className="text-sm">Checking the OR and CR together...</p>}
+      <FieldError message={vehicleError || vehicle?.problems.join(' ') || errors.vehicle_documents} />
+      {!validForVisit && license && vehicle?.ready && <FieldError message="The license and registration must both remain valid through the visit date." />}
+      {(license || vehicle?.ready) && <div className="guest-review-summary">
+        <h3>Review your visit</h3>
+        <dl>
+          {form.purpose.trim() && <div><dt>Purpose</dt><dd>{form.purpose.trim()}</dd></div>}
+          {form.visit_date && <div><dt>Visit Date</dt><dd>{form.visit_date}</dd></div>}
+          {passengerCount !== null && <div><dt>Additional Passengers</dt><dd>{passengerCount}</dd></div>}
+          {license && <><div><dt>{self ? 'Driver (you)' : 'Assigned Driver'}</dt><dd>{license.name}</dd></div><div><dt>License</dt><dd>{license.license_reference} / Expires {license.expiry_date}</dd></div></>}
+          {vehicle?.ready && <><div><dt>Vehicle</dt><dd>{[vehicle.fields.make, vehicle.fields.model, vehicle.fields.year_model, vehicle.fields.vehicle_type].filter(Boolean).join(' ')}</dd></div>
+            <div><dt>Plate Number</dt><dd>{vehicle.fields.plate_number}</dd></div>
+            <div><dt>Registration Valid Through</dt><dd>{vehicle.fields.registration_valid_until}</dd></div></>}
+        </dl>
+      </div>}
+      <p className="text-xs text-slate-600">PASS checks the information read from your documents. Visit approval and the gate identity check are separate.</p>
+      <FieldError message={errors.submit || errors.plate_number || errors.vehicle_id || errors.visitor_id || errors.valid_from || errors.valid_until} />
+      <Button type="submit" disabled={busy || !license || !vehicle?.ready || !validForVisit || passengerCount === null}>{busy ? 'Submitting...' : 'Submit Request'}</Button>
     </form>
-    <aside className="guest-guide"><h3>Before your visit</h3><ol><li><span>1</span><div><strong>Submit your request</strong><p>Choose tomorrow or a later date.</p></div></li><li><span>2</span><div><strong>Wait for approval</strong><p>Check My QR Passes for your pass.</p></div></li><li><span>3</span><div><strong>Bring your QR pass and license</strong><p>Show both at the gate.</p></div></li></ol></aside>
-  </div>;
+  </Card>;
 }
-
-function PhotoUpload({ label, hint, file, onChange, error, disabled }: { label: string; hint: string; file: File | null; onChange: (file: File | null) => void; error?: string; disabled?: boolean }) {
-  const [preview, setPreview] = useState('');
-  const [localError, setLocalError] = useState('');
-  const input = React.useRef<HTMLInputElement>(null);
-  useEffect(() => { if (!file) { setPreview(''); return; } const url = URL.createObjectURL(file); setPreview(url); return () => URL.revokeObjectURL(url); }, [file]);
-  return <div className="guest-upload"><label><strong>{label} *</strong><span className="guest-upload-area">{preview ? <img src={preview} alt={`Selected ${label}`}/> : <span className="guest-upload-placeholder"><UploadCloud size={30}/><strong>Choose a photo</strong><small>JPG or PNG · Up to 5 MB</small></span>}<input ref={input} type="file" accept="image/jpeg,image/png" disabled={disabled} onChange={event => {
-    const chosen = event.target.files?.[0]; if (!chosen) return;
-    if (!['image/jpeg', 'image/png'].includes(chosen.type) || chosen.size > 5 * 1024 * 1024) { onChange(null); setLocalError('Choose a JPG or PNG image up to 5 MB.'); event.target.value = ''; return; }
-    setLocalError(''); onChange(chosen);
-  }}/></span></label><p className="guest-upload-hint">{hint}</p>{file && <div className="guest-upload-file"><span>{file.name}</span><button type="button" disabled={disabled} onClick={() => { onChange(null); if (input.current) input.current.value = ''; }} aria-label={`Remove ${label}`}><X size={16}/></button></div>}<FieldError message={localError || error}/></div>;
-}
-
-
-// ----------------------------------------------------------------- vehicles
 
 function Vehicles({ vehicles, types, onAdded }: { vehicles: Vehicle[]; types: VehicleType[]; onAdded: (message: string) => void }) {
   const empty = { plate_number: '', vehicle_type_id: '', make: '', model: '', color: '' };

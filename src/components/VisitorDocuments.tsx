@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { apiBlob } from '../lib/apiClient';
 
 /** Private document bytes are fetched with the session token; object URLs never persist. */
-export default function VisitorDocuments({ requestId, onReady, stacked = false }: { requestId: number; onReady?: (ready: boolean) => void; stacked?: boolean }) {
+export default function VisitorDocuments({ requestId, onReady, stacked = false, registration = false }: { requestId: number; onReady?: (ready: boolean) => void; stacked?: boolean; registration?: boolean }) {
   const [images, setImages] = useState<{ kind: string; label: string; url?: string; error?: string }[]>([]);
   useEffect(() => {
     let cancelled = false;
     const urls: string[] = [];
     onReady?.(false);
     setImages([]);
-    const docs = [{ kind: 'license', label: 'Actual driver’s license' }, { kind: 'vehicle', label: 'Vehicle and visible plate' }];
+    const docs = [{ kind: 'license', label: 'Actual driver’s license' }, ...(registration ? [{ kind: 'or', label: 'Official Receipt' }, { kind: 'cr', label: 'Certificate of Registration' }] : [{ kind: 'vehicle', label: 'Vehicle and visible plate' }])];
     Promise.all(docs.map(async doc => {
       try {
         const blob = await apiBlob(`/api/visitors/requests/${requestId}/documents/${doc.kind}`);
@@ -24,10 +24,10 @@ export default function VisitorDocuments({ requestId, onReady, stacked = false }
       setImages(result);
     });
     return () => { cancelled = true; urls.forEach(url => URL.revokeObjectURL(url)); };
-  }, [requestId]);
+  }, [requestId, registration]);
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   useEffect(() => { setLoaded({}); }, [requestId]);
-  useEffect(() => { onReady?.(!!loaded.license && !!loaded.vehicle); }, [loaded, onReady]);
+  useEffect(() => { onReady?.(!!loaded.license && (registration ? !!loaded.or && !!loaded.cr : !!loaded.vehicle)); }, [loaded, onReady, registration]);
   return <div className={`grid min-w-0 gap-4 ${stacked ? "" : "sm:grid-cols-2"}`}>
     {!images.length && <p role="status" className="text-sm text-slate-500 py-6">Loading private photos…</p>}
     {images.map(doc => <figure key={doc.kind} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
