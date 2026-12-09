@@ -1,3 +1,4 @@
+import { DocumentReadQueue } from '../lib/documentReadQueue';
 import FileUpload, { IMAGE_ACCEPT } from '../components/FileUpload';
 import '../styles/guest-portal.css';
 import ParkingAvailabilityMap from '../components/ParkingAvailabilityMap';
@@ -327,7 +328,7 @@ export default function GuestDashboardPage() {
 
 type UploadKind = 'license' | 'or' | 'cr';
 type DriverRead = { name: string; license_reference: string; expiry_date: string };
-type UploadState = { file: File; token?: string; fields?: DriverRead; error?: string };
+type UploadState = { state?: 'queued' | 'reading'; serviceError?: boolean; file: File; token?: string; fields?: DriverRead; error?: string };
 type VehicleRead = { ready: boolean; problems: string[]; fields: {
   plate_number: string; make: string | null; model: string | null; vehicle_type: string;
   year_model: number | null; registration_valid_until: string;
@@ -390,6 +391,7 @@ function RequestForm({ onSubmitted }: { onSubmitted: (message: string) => void }
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
   const reads = useRef<Partial<Record<UploadKind, AbortController>>>({});
+  const [readQueue] = useState(() => new DocumentReadQueue());
   const date = form.visit_date;
   const maxPassengers = self ? 99 : 98;
   const passengerCount = /^\d+$/.test(form.passenger_count) && Number(form.passenger_count) <= maxPassengers ? Number(form.passenger_count) : null;
@@ -433,29 +435,33 @@ function RequestForm({ onSubmitted }: { onSubmitted: (message: string) => void }
     setVehicle(null); setVehicleError('');
     if (!replacing || !tokensReady || (mode === 'saved' && !chosenVehicle)) return;
     const controller = new AbortController();
-    apiRequest<VehicleRead>('/api/guest/request-documents/vehicle', {
+    readQueue.run(() => apiRequest<VehicleRead>('/api/guest/request-documents/vehicle', {
       method: 'POST', body: { saved_vehicle_id: chosenVehicle?.vehicle_id ?? null, or_token: orToken ?? null, cr_token: crToken ?? null }, signal: controller.signal,
-    }).then(result => { if (!controller.signal.aborted) setVehicle(result); }).catch(error => {
+    }), controller.signal).then(result => { if (!controller.signal.aborted) setVehicle(result); }).catch(error => {
       if (!controller.signal.aborted) setVehicleError(error.message);
     });
     return () => controller.abort();
-  }, [replacing, tokensReady, mode, chosenVehicle, orToken, crToken]);
+  }, [replacing, tokensReady, mode, chosenVehicle, orToken, crToken, readQueue]);
 
   function upload(kind: UploadKind, file: File | null) {
     reads.current[kind]?.abort();
     setErrors(previous => ({ ...previous, [kind]: '', vehicle_documents: '', submit: '' }));
-    setUploads(previous => ({ ...previous, [kind]: file ? { file } : undefined }));
+    setUploads(previous => ({ ...previous, [kind]: file ? { file, state: 'queued' } : undefined }));
     if (!file) return;
     const controller = new AbortController();
     reads.current[kind] = controller;
     const body = new FormData();
     body.append('file', file);
     if (kind === 'license') body.append('driver_is_requester', self ? '1' : '0');
-    apiRequest<{ token: string; fields?: DriverRead }>('/api/guest/request-documents/' + kind, { method: 'POST', body, signal: controller.signal })
+    readQueue.run(() => {
+      setUploads(previous => ({ ...previous, [kind]: { file, state: 'reading' } }));
+      return apiRequest<{ token: string; fields?: DriverRead }>('/api/guest/request-documents/' + kind, { method: 'POST', body, signal: controller.signal });
+    }, controller.signal)
       .then(result => {
         if (!controller.signal.aborted) setUploads(previous => ({ ...previous, [kind]: { file, ...result } }));
       }).catch(error => {
-        if (!controller.signal.aborted) setUploads(previous => ({ ...previous, [kind]: { file, error: error.message } }));
+        if (!controller.signal.aborted) setUploads(previous => ({ ...previous, [kind]: { file, serviceError: error instanceof ApiError && [0, 408, 429, 502, 503, 504].includes(error.status), error: error instanceof ApiError && [0, 408, 429, 502, 503, 504].includes(error.status)
+          ? 'The document reader is busy or timed out. Retry this photo; your other documents are kept.' : error.message } }));
       });
   }
 
@@ -516,8 +522,10 @@ function RequestForm({ onSubmitted }: { onSubmitted: (message: string) => void }
       <FileUpload key={kind === 'license' ? String(self) : kind} label={label} required file={document?.file ?? null} error={error}
         onChange={file => upload(kind, file)} onError={message => { upload(kind, null); setErrors(previous => ({ ...previous, [kind]: message })); }}
         accept={IMAGE_ACCEPT} preview viewer capture disabled={busy} />
-      <p className="mt-1 text-xs font-medium text-slate-700" role="status">{error ? 'Needs Correction' : !document ? 'Not Uploaded'
-        : !document.token ? 'Reading Document' : paired ? 'Validated' : vehicle && !vehicle.ready ? 'Needs Correction' : 'Read'}</p>
+      <p className="mt-1 text-xs font-medium text-slate-700" role="status">{error ? document?.serviceError ? 'Reader unavailable — retry this photo' : 'Needs Correction' : !document ? 'Not Uploaded'
+        : !document.token ? document.state === 'queued' ? 'Queued — waiting for the previous document' : 'Reading Document' : paired ? 'Validated' : vehicle && !vehicle.ready ? 'Needs Correction' : 'Read'}</p>
+      {kind !== 'license' && <p className="mt-1 text-xs text-slate-500">Show the whole page, crop extra background, and keep the plate and registration dates in focus without flash glare.</p>}
+      {document && (document.error || (kind !== 'license' && document.token && vehicle && !vehicle.ready)) && <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => upload(kind, document.file)}>Retry this photo</Button>}
     </div>;
   }
 
