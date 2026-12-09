@@ -17,6 +17,7 @@ export default function StaffManualPassage({ vehicle, onClose, onChange }: { veh
   const [result, setResult] = useState<Decision | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [openRequested, setOpenRequested] = useState(false);
   const [expired, setExpired] = useState(false);
   const lock = useRef(false);
   const gate = useSyncExternalStore(staffBarrier.subscribe, staffBarrier.snapshot, staffBarrier.snapshot);
@@ -57,12 +58,35 @@ export default function StaffManualPassage({ vehicle, onClose, onChange }: { veh
         setPassage(decision);
       } else {
         setPassage(null);
-        setResult(decision);
+        setResult({ ...decision, passage_id: passage?.passage_id });
         onChange();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to verify the gate decision. Check the access records before retrying.');
     } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function openBarrier() {
+    if (lock.current || blocked || openRequested || !result?.passage_id) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    let ticket: ReturnType<typeof staffBarrier.begin> | undefined;
+    try {
+      ticket = staffBarrier.begin();
+      const command = await apiRequest<Decision & { barrier_status: string; barrier_command_id: number | null }>(`/api/staff/manual-passages/${result.passage_id}/open-barrier`, {
+        method: 'POST', body: { open_barrier: true },
+      });
+      setOpenRequested(true);
+      await staffBarrier.approved(ticket, { ...command, kind: 'parking', direction: enter ? 'entry' : 'exit' });
+    } catch (err) {
+      if (ticket) staffBarrier.failed(ticket, err);
+      setError(err instanceof Error ? err.message : 'Unable to verify the OPEN request. Check the gate before retrying.');
+    } finally {
+      if (ticket) staffBarrier.finish(ticket);
       lock.current = false;
       setBusy(false);
     }
@@ -116,10 +140,14 @@ export default function StaffManualPassage({ vehicle, onClose, onChange }: { veh
       </>}
       {result && <p role="status" className={`rounded-lg border p-3 text-sm ${['granted', 'completed'].includes(result.status)
         ? 'border-green-200 bg-green-50 text-green-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>{result.message}</p>}
-      {(gate.pending || gate.reviewing) && !result && <p role="status" className="text-sm text-amber-800">{gate.message}</p>}
+      {(openRequested || gate.pending || gate.reviewing) && <p role="status" className="text-sm text-amber-800">{gate.message}</p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={() => void close()} disabled={busy}>{result ? 'Close' : 'Cancel'}</Button>
+        {result?.passage_id && ['granted', 'completed'].includes(result.status) && <Button
+          onClick={() => void openBarrier()} disabled={blocked || openRequested}>
+          {busy ? 'Requesting open…' : openRequested ? 'Open requested' : 'Open boom barrier'}
+        </Button>}
         {!result && <Button variant={enter ? 'success' : 'primary'} onClick={() => void submit()}
           disabled={blocked || (passage ? !observed : !detailsValid)}>
           {busy ? 'Checking\u2026' : passage ? `Confirm ${action}` : 'Check access'}
